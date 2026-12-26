@@ -1,5 +1,6 @@
 ---
 import Layout from '@/layouts/Layout.astro';
+import { HORARIOS, NOMBRES_DIA } from '@/data/horarios';
 ---
 
 <Layout
@@ -132,18 +133,13 @@ import Layout from '@/layouts/Layout.astro';
         <p>Te esperamos cada semana en nuestras actividades. Todos son bienvenidos.</p>
       </div>
       <div class="reveal space-y-3">
-        {[
-          { dia: 'Sábado', hora: '09:30 – 12:30 h', actividad: 'Culto principal + Escuela Sabática' },
-          { dia: 'Sábado', hora: '09:30 – 10:00 h', actividad: 'Escuela Sabática de niños y jóvenes' },
-          { dia: 'Sábado', hora: '18:30 – 20:00 h', actividad: 'Maranata Adoración' },
-          { dia: 'Miércoles', hora: '19:30 h', actividad: 'Culto de oración y estudio bíblico' },
-        ].map((item) => (
+        {HORARIOS.map((item) => (
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-5 rounded-xl border border-[#E5E7EB] hover:border-[#1A78C2] transition-colors">
             <div>
-              <span class="text-xs font-semibold uppercase tracking-wider text-[#1A78C2]">{item.dia}</span>
-              <p class="font-semibold text-[#003366] mt-0.5">{item.actividad}</p>
+              <span class="text-xs font-semibold uppercase tracking-wider text-[#1A78C2]">{NOMBRES_DIA[item.dia]}</span>
+              <p class="font-semibold text-[#003366] mt-0.5">{item.titulo}</p>
             </div>
-            <span class="text-sm font-medium text-[#6B7280] bg-[#F5F5F5] px-3 py-1.5 rounded-full whitespace-nowrap">{item.hora}</span>
+            <span class="text-sm font-medium text-[#6B7280] bg-[#F5F5F5] px-3 py-1.5 rounded-full whitespace-nowrap">{item.inicio}{item.fin && ` – ${item.fin}`} h</span>
           </div>
         ))}
       </div>

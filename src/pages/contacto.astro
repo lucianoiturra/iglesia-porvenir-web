@@ -1,5 +1,6 @@
 ---
 import Layout from '@/layouts/Layout.astro';
+import { HORARIOS, NOMBRES_DIA } from '@/data/horarios';
 
 const socialLinks = [
   {
@@ -130,15 +131,10 @@ const socialLinks = [
       <div class="reveal mt-6 bg-white rounded-xl p-6 border border-[#E5E7EB]">
         <h3 class="font-bold text-[#003366] mb-4">Horarios de culto</h3>
         <div class="space-y-2">
-          {[
-            { dia: 'Sábado 9:30 h', act: 'Escuela Sabática de niños y jóvenes' },
-            { dia: 'Sábado 9:30 h', act: 'Culto principal y Escuela Sabática' },
-            { dia: 'Sábado 18:30 h', act: 'Maranata Adoración' },
-            { dia: 'Miércoles 19:30 h', act: 'Culto de oración y estudio bíblico' },
-          ].map((h) => (
+          {HORARIOS.map((h) => (
             <div class="flex flex-col sm:flex-row gap-1 sm:gap-4 text-sm">
-              <span class="font-semibold text-[#1A78C2] shrink-0">{h.dia}</span>
-              <span class="text-[#6B7280]">{h.act}</span>
+              <span class="font-semibold text-[#1A78C2] shrink-0">{NOMBRES_DIA[h.dia]} {h.inicio} h</span>
+              <span class="text-[#6B7280]">{h.titulo}</span>
             </div>
           ))}
         </div>
@@ -146,7 +142,7 @@ const socialLinks = [
 
       <div class="reveal mt-8 text-center">
         <a
-          href="/#donar"
+          href="/proyecto#donar"
           class="inline-flex items-center gap-2 bg-[#003366] hover:bg-[#1A78C2] text-white font-semibold px-8 py-4 rounded-lg transition-colors"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
