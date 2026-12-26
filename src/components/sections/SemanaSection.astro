@@ -6,9 +6,9 @@ const { esHoySabado, dias } = semana(new Date(), HORARIOS);
 const sabado = dias[6];
 ---
 <section class="portada" aria-labelledby="portada-title">
-  <div class="container">
+  <div class="max-w-[1132px] mx-auto">
     <h1 id="portada-title">Te esperamos {esHoySabado ? 'hoy' : 'este sábado'} en Porvenir</h1>
-    <p class="bajada">Somos la Iglesia Adventista de Porvenir 36, en Santiago. Todo lo que ves aquí es abierto: puedes llegar sin inscribirte.</p>
+    <p class="bajada">Somos la Iglesia Adventista de Porvenir 54, en Santiago. Todo lo que ves aquí es abierto: puedes llegar sin inscribirte.</p>
 
     <ol class="semana">
       {dias.slice(0, 6).map((d) => (

@@ -33,7 +33,7 @@ const aqui = pathname.replace(/\/$/, '') || '/';
     </a>
 
     <!-- Desktop nav links -->
-    <nav aria-label="Menú principal" class="hidden md:flex items-center gap-1">
+    <nav aria-label="Menú principal" class="hidden lg:flex items-center gap-1">
       {navLinks.map((link) => (
         <a
           href={link.href}
@@ -54,7 +54,7 @@ const aqui = pathname.replace(/\/$/, '') || '/';
       <!-- Mobile hamburger -->
       <button
         id="ham-btn"
-        class="md:hidden flex flex-col gap-1.5 p-2 rounded-md hover:bg-white/10 transition-colors"
+        class="lg:hidden flex flex-col gap-1.5 p-2 rounded-md hover:bg-white/10 transition-colors"
         aria-label="Abrir menú"
         aria-expanded="false"
         aria-controls="mob-menu"
@@ -69,7 +69,7 @@ const aqui = pathname.replace(/\/$/, '') || '/';
   <!-- Mobile menu -->
   <div
     id="mob-menu"
-    class="md:hidden hidden bg-[#0D1F2D] border-t border-white/10"
+    class="lg:hidden hidden bg-[#0D1F2D] border-t border-white/10"
     role="navigation"
     aria-label="Menú móvil"
   >

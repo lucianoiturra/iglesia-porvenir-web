@@ -66,3 +66,11 @@ test('el menú y los datos para compartir hablan de la iglesia', async () => {
   }
   assert.doesNotMatch(html['/'].split('<body')[0], /bodega|7 salas/);
 });
+
+test('la dirección es la misma en todas partes', () => {
+  for (const p of PAGINAS) {
+    const n = [...html[p].matchAll(/Porvenir (\d+)\b/g)].map((m) => m[1]);
+    assert.ok(n.length > 0, p);
+    assert.deepEqual([...new Set(n)], ['54'], p);
+  }
+});

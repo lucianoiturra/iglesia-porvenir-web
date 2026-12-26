@@ -4,7 +4,7 @@
   "version": "0.0.1",
   "private": true,
   "engines": {
-    "node": ">=22.12.0"
+    "node": "24.x"
   },
   "scripts": {
     "dev": "astro dev",
@@ -15,23 +15,23 @@
     "test": "node --experimental-strip-types --test --test-reporter=spec pruebas/*.test.ts"
   },
   "dependencies": {
-    "@astrojs/react": "^5.0.4",
-    "@astrojs/vercel": "^10.0.8",
-    "@tailwindcss/vite": "^4.2.0",
+    "@astrojs/react": "^7.1.11",
+    "@astrojs/vercel": "^12.0.3",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
-    "astro": "^6.4.8",
+    "astro": "^7.5.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.14.0",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
     "tailwind-merge": "^3.5.0",
-    "tailwindcss": "^4.2.0",
+    "tailwindcss": "^4.3.5",
     "yet-another-react-lightbox": "^3.31.0",
     "youtube-sr": "^4.3.12"
   },
   "devDependencies": {
-    "sharp": "^0.35.2"
+    "sharp": "^0.35.6"
   }
 }

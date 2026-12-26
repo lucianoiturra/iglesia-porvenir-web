@@ -1,12 +1,12 @@
-# Proyecto Nuevas Generaciones — Iglesia Porvenir
+# Web de la Iglesia Adventista Porvenir
 
-> Sitio web de campaña de recaudación de fondos para la renovación del espacio de niños y jóvenes de la Iglesia Adventista del Séptimo Día Comunidad Porvenir, Santiago de Chile.
+> Horarios, transmisiones y Proyecto Nuevas Generaciones de la Iglesia Adventista del Séptimo Día Porvenir, Santiago de Chile.
 
 ---
 
 ## Qué hace
 
-El sitio presenta el proyecto de renovación de una bodega abandonada en 7 salas dedicadas para personas de 0 a 25 años. Incluye visualización de renders arquitectónicos, planos interactivos por planta, galería filtrable con lightbox, desglose de presupuesto y pasos para donar. Integra también transmisiones en vivo vía YouTube.
+El inicio muestra la semana de la iglesia, con el sábado destacado. La página `/proyecto` reúne el proyecto de renovación de una bodega abandonada en 7 salas dedicadas para personas de 0 a 25 años. Incluye visualización de renders arquitectónicos, planos interactivos por planta, galería filtrable con lightbox, desglose de presupuesto y pasos para donar. Integra también transmisiones en vivo vía YouTube.
 
 Meta de recaudación: **CLP 49.365.960** · Recaudado a la fecha: CLP 12.000.000 (24 %)
 
@@ -14,7 +14,7 @@ Meta de recaudación: **CLP 49.365.960** · Recaudado a la fecha: CLP 12.000.000
 
 ## Instalación / Requisitos
 
-- Node.js >= 22.12.0
+- Node.js 24
 - npm
 
 ```bash
@@ -25,7 +25,7 @@ npm run preview # previsualizar el build
 ```
 ## Cómo funciona
 
-Sitio estático generado con Astro (SSG). Las páginas se renderizan en el servidor y los componentes React interactivos se hidratan en el cliente con `client:load`.
+Sitio hecho con Astro. El inicio se arma al pedirlo y se guarda cinco minutos, para que la semana esté al día; las demás páginas se generan al publicar. Los horarios fijos salen de `src/data/horarios.ts`. Pruebas: `npm test`. Los componentes React interactivos se hidratan en el cliente con `client:load`.
 
 ```
 Usuario → Astro page (SSR/SSG)
@@ -64,8 +64,8 @@ Colocar en `public/images/renders/`. Los nombres de archivo se referencian en `s
 
 | Ruta | Archivo | Contenido |
 |------|---------|-----------|
-| `/` | `index.astro` | Landing principal con hero, salas, galería, presupuesto y donación |
-| `/galeria` | `galeria.astro` | Galería completa con filtros por categoría |
+| `/` | `index.astro` | La semana de la iglesia, transmisiones y acceso al proyecto |
+| `/proyecto` | `proyecto.astro` | Proyecto Nuevas Generaciones: salas, planos, galería, presupuesto y donación (`/galeria` lleva aquí) |
 | `/nosotros` | `nosotros.astro` | Historia, misión, valores y horarios de la iglesia |
 | `/contacto` | `contacto.astro` | Datos de contacto, redes sociales y botón de donación |
 | `/transmisiones` | `transmisiones.astro` | Canal de YouTube con grilla de videos recientes |
@@ -111,9 +111,9 @@ Colocar en `public/images/renders/`. Los nombres de archivo se referencian en `s
 │   │
 │   ├── pages/                  # Rutas de Astro (Páginas del sitio)
 │   │   ├── contacto.astro
-│   │   ├── galeria.astro
-│   │   ├── index.astro         # Landing page (Home)
+│   │   ├── index.astro         # Inicio, con la semana
 │   │   ├── nosotros.astro      # Página corporativa e historia
+│   │   ├── proyecto.astro      # Proyecto Nuevas Generaciones
 │   │   └── transmisiones.astro # Visualización de streams de YouTube
 │   │
 │   └── styles/
@@ -126,7 +126,7 @@ Colocar en `public/images/renders/`. Los nombres de archivo se referencian en `s
 
 | Tecnología | Versión | Uso |
 |------------|---------|-----|
-| Astro | 6.2.1 | Framework SSG principal |
+| Astro | 7.5 | Framework principal, con `@astrojs/vercel` |
 | React | 19.2.5 | Componentes interactivos |
 | Tailwind CSS | 4.2.0 | Sistema de diseño |
 | TypeScript | — | Tipado de datos |

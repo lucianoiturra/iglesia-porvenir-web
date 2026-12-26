@@ -9,7 +9,7 @@ export const prerender = false;
 
 <Layout
   title="Iglesia Adventista Porvenir, Santiago"
-  description="Horarios y actividades de la Iglesia Adventista Porvenir, en Porvenir 36, Santiago. Te esperamos cada sábado."
+  description="Horarios y actividades de la Iglesia Adventista Porvenir, en Porvenir 54, Santiago. Te esperamos cada sábado."
 >
   <script is:inline slot="head">
     // Enlaces que se compartieron cuando el proyecto estaba en el inicio.
@@ -21,18 +21,18 @@ export const prerender = false;
   <SemanaSection />
 
   <section id="en-vivo" class="section bg-white" aria-labelledby="yt-title">
-    <div class="container grid grid-cols-1 lg:grid-cols-[1.25fr_1fr] gap-8 lg:gap-14 items-center">
+    <div class="max-w-[1132px] mx-auto grid grid-cols-1 lg:grid-cols-[1.25fr_1fr] gap-8 lg:gap-14 items-center">
       <YouTubeEmbed list="UUVohdxDj7SY23bGss_qLS0w" className="w-full rounded-xl overflow-hidden aspect-video bg-[#0D1F2D]" />
       <div>
-        <h2 id="yt-title" class="text-3xl sm:text-4xl font-bold leading-tight text-[#003366]">¿No puedes venir? Míralo en vivo</h2>
+        <h2 id="yt-title" class="text-3xl sm:text-4xl font-bold leading-tight text-balance text-[#003366]">¿No puedes venir? Míralo en vivo</h2>
         <p class="mt-4 mb-6 leading-relaxed max-w-[52ch]">Transmitimos los cultos por YouTube, y quedan guardados para verlos después.</p>
         <a href="/transmisiones" class="inline-block bg-[#1567AA] hover:bg-[#003366] text-white font-semibold px-6 py-3 rounded-lg transition-colors">Ver transmisiones</a>
       </div>
     </div>
   </section>
 
-  <section class="px-6 pb-16 sm:pb-20" aria-labelledby="proyecto-title">
-    <div class="container rounded-xl overflow-hidden bg-[#003366] text-white grid grid-cols-1 md:grid-cols-[1fr_300px]">
+  <section class="px-5 min-[769px]:px-6 pb-14 sm:pb-20" aria-labelledby="proyecto-title">
+    <div class="max-w-[1132px] mx-auto rounded-xl overflow-hidden bg-[#003366] text-white grid grid-cols-1 md:grid-cols-[1fr_300px]">
       <div class="p-7 sm:p-10">
         <h2 id="proyecto-title" class="text-2xl font-semibold leading-snug">Estamos construyendo 7 salas para niños y jóvenes</h2>
         <p class="mt-2 mb-4 text-white/80 leading-relaxed max-w-[56ch]">Conoce el Proyecto Nuevas Generaciones: las salas, los planos, el presupuesto y cómo aportar.</p>
