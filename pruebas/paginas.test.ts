@@ -1,20 +1,21 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
-import { createHash, generateKeyPairSync, sign } from 'node:crypto';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { constants, createHash, generateKeyPairSync, privateDecrypt, sign } from 'node:crypto';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { enSantiago, fechaUTC } from '../src/lib/semana.ts';
 
 const PUERTO = 4397;
 const BASE = `http://localhost:${PUERTO}`;
-const PAGINAS = ['/', '/actividades', '/proyecto', '/transmisiones', '/nosotros', '/contacto'];
+const PAGINAS = ['/', '/actividades', '/proyecto', '/transmisiones', '/nosotros', '/contacto', '/recibir', '/tu-correo'];
 const html: Record<string, string> = {};
 const vacio: Record<string, string> = {};
 let servidor: ChildProcess, almacen: string;
 
 const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+const rsa = generateKeyPairSync('rsa', { modulusLength: 3072 });
 /** Envía como lo hace la app: firmado. */
 function enviar(metodo: string, ruta: string, cuerpo: string | Buffer, tipo = 'application/json') {
   const momento = String(Math.floor(Date.now() / 1000));
@@ -40,7 +41,8 @@ before(async () => {
   almacen = await mkdtemp(path.join(tmpdir(), 'porvenir-'));
   servidor = spawn(process.execPath, ['node_modules/astro/bin/astro.mjs', 'dev', '--port', String(PUERTO)], {
     stdio: 'ignore',
-    env: { ...process.env, PORVENIR_ALMACEN_LOCAL: almacen, PORVENIR_LLAVE_PUBLICA: publicKey.export({ format: 'der', type: 'spki' }).toString('base64') },
+    env: { ...process.env, PORVENIR_ALMACEN_LOCAL: almacen, PORVENIR_LLAVE_PUBLICA: publicKey.export({ format: 'der', type: 'spki' }).toString('base64'),
+      PORVENIR_LLAVE_CORREOS: rsa.publicKey.export({ format: 'der', type: 'spki' }).toString('base64') },
   });
   for (let i = 0; i < 80; i++) {
     try { await fetch(BASE + '/nosotros'); break; } catch { await new Promise((r) => setTimeout(r, 250)); }
@@ -188,4 +190,56 @@ test('las páginas vivas se guardan cinco minutos, y los afiches para siempre', 
   const r = await fetch(`${BASE}/afiches/${AFICHE}`);
   assert.equal(r.headers.get('content-type'), 'image/jpeg');
   assert.match(r.headers.get('cache-control') ?? '', /immutable/);
+});
+
+const dejar = (campos: Record<string, string>, origen = BASE) => fetch(BASE + '/recibir', { method: 'POST', body: new URLSearchParams(campos), headers: { origin: origen } });
+const guardados = async () => {
+  const d = path.join(almacen, 'local/correos');
+  return Promise.all((await readdir(d).catch(() => [])).map((f) => readFile(path.join(d, f), 'utf8')));
+};
+const abrir = (d: string) => JSON.parse(privateDecrypt({ key: rsa.privateKey, padding: constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' }, Buffer.from(d, 'base64')).toString());
+
+test('el campo de correo está en el inicio y en Actividades, y explica para qué', () => {
+  for (const p of ['/', '/actividades', '/recibir']) {
+    assert.match(html[p], /<form[^>]*method="post"[^>]*action="\/recibir"|<form[^>]*action="\/recibir"[^>]*method="post"/, p);
+    assert.match(html[p], /href="\/tu-correo"/, p);
+  }
+  assert.match(html['/nosotros'], /href="\/tu-correo"/);
+  assert.match(html['/tu-correo'], /borr/);
+});
+
+test('un correo se guarda cifrado; la app lo recoge y lo borra', async () => {
+  const r = await dejar({ correo: ' Ana@Ejemplo.cl ', sitio: '' }), texto = await r.text();
+  assert.equal(r.status, 200);
+  assert.match(texto, /Listo/);
+  assert.match(r.headers.get('cache-control') ?? '', /no-store/);
+  const igual = await (await dejar({ correo: 'ana@ejemplo.cl', sitio: '' })).text();
+  const cuerpo = (t: string) => t.match(/<main[\s\S]*<\/main>/)?.[0];
+  assert.equal(cuerpo(igual), cuerpo(texto), 'responde lo mismo si ya estaba');
+  const enDisco = await guardados();
+  assert.equal(enDisco.length, 2);
+  assert.ok(!enDisco.some((d) => /ana|ejemplo/i.test(d)));
+
+  assert.equal((await fetch(BASE + '/api/correos/recoger', { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } })).status, 401);
+  const { correos } = await (await enviar('POST', '/api/correos/recoger', '{}')).json();
+  assert.deepEqual(correos.map((c: { dato: string }) => abrir(c.dato).correo), ['ana@ejemplo.cl', 'ana@ejemplo.cl']);
+  for (const malos of [['../actividades.json'], ['x'], 'no']) assert.equal((await enviar('POST', '/api/correos/borrar', JSON.stringify({ nombres: malos }))).status, 400);
+  assert.equal((await guardados()).length, 2);
+  const nombres = correos.map((c: { nombre: string }) => c.nombre);
+  assert.deepEqual(await (await enviar('POST', '/api/correos/borrar', JSON.stringify({ nombres }))).json(), { borrados: 2 });
+  assert.equal((await guardados()).length, 0);
+  assert.deepEqual(await (await enviar('POST', '/api/correos/recoger', '{}')).json(), { correos: [] });
+  assert.match(await (await fetch(BASE + '/')).text(), /Paseo familiar/);
+});
+
+test('un correo mal escrito se puede corregir, y la trampa no guarda nada', async () => {
+  const r = await dejar({ correo: 'ana@"><script>alert(1)</script>', sitio: '' }), t = await r.text();
+  assert.equal(r.status, 400);
+  assert.match(t, /Revisa el correo/);
+  assert.match(t, /<input[^>]*value="ana@&#34;|<input[^>]*value="ana@&quot;/);
+  const trampa = await dejar({ correo: 'robot@ejemplo.cl', sitio: 'http://spam' });
+  assert.match(await trampa.text(), /Listo/);
+  assert.equal((await dejar({ correo: 'otra@ejemplo.cl', sitio: '' }, 'https://malo.cl')).status, 403);
+  assert.equal((await fetch(BASE + '/recibir', { method: 'POST', body: '{', headers: { 'content-type': 'application/json', origin: BASE } })).status, 400);
+  assert.equal((await guardados()).length, 0);
 });

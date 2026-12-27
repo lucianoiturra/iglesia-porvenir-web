@@ -1,5 +1,6 @@
 ---
 import Layout from '@/layouts/Layout.astro';
+import CampoCorreo from '@/components/CampoCorreo.astro';
 import FilaActividad from '@/components/FilaActividad.astro';
 import { HORARIOS, NOMBRES_DIA } from '@/data/horarios';
 import { leerActividades } from '@/lib/almacen';
@@ -47,6 +48,7 @@ const areas = [...new Set(todas.map((a) => a.area).filter(Boolean))].sort((a, b)
       )}
     </div>
   </div>
+  <CampoCorreo />
 </Layout>
 
 <style>

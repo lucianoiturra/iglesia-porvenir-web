@@ -1,0 +1,48 @@
+---
+import { llaveCorreos } from '@/lib/correo';
+
+/** Va a /recibir, que muestra el resultado: funciona sin JavaScript. */
+interface Props { valor?: string; error?: string; sola?: boolean }
+const { valor = '', error, sola = false } = Astro.props;
+const Titulo = sola ? 'h1' : 'h2';
+---
+{llaveCorreos() && (
+  <section class:list={['section', 'recibir', { sola }]} aria-labelledby="recibir-title">
+    <div class="max-w-[1132px] mx-auto">
+      <div>
+        <Titulo id="recibir-title" class="text-3xl sm:text-4xl font-bold leading-tight text-balance text-[#003366]">Recibe las actividades en tu correo</Titulo>
+        <p class="mt-4 leading-relaxed max-w-[46ch]">Estamos preparando un correo con lo que viene en la iglesia. Deja el tuyo y te avisaremos cuando empiece.</p>
+      </div>
+      <form method="post" action="/recibir">
+        <label for="correo">Tu correo</label>
+        <div class="fila">
+          <input id="correo" name="correo" type="email" required maxlength="254" autocomplete="email" inputmode="email" value={valor}
+            aria-invalid={error ? 'true' : undefined} aria-describedby={error ? 'correo-error correo-uso' : 'correo-uso'} autofocus={!!error} />
+          <button>Recibir actividades</button>
+        </div>
+        {error && <p id="correo-error" class="error" role="alert">{error}</p>}
+        <p id="correo-uso" class="uso">Lo usaremos solo para eso. <a href="/tu-correo">Cómo cuidamos tu correo</a></p>
+        <div class="trampa" aria-hidden="true"><label for="sitio">Deja esto vacío</label><input id="sitio" name="sitio" tabindex="-1" autocomplete="off" /></div>
+      </form>
+    </div>
+  </section>
+)}
+
+<style>
+  .recibir { background: #eaf2fa; }
+  .recibir > div { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 3.5rem; align-items: center; }
+  .sola > div { grid-template-columns: minmax(0, 620px); }
+  label { display: block; margin-bottom: 0.4rem; font-weight: 600; color: #003366; }
+  .fila { display: flex; gap: 0.6rem; }
+  input { flex: 1; min-width: 0; min-height: 50px; padding: 0.6rem 0.9rem; border: 1px solid #5b7590; border-radius: 0.5rem; background: #fff; color: #1f2d3a; font-size: 1rem; }
+  input[aria-invalid] { border: 2px solid #b3261e; }
+  button { min-height: 50px; padding: 0.6rem 1.4rem; border-radius: 0.5rem; background: #1567AA; color: #fff; font-weight: 600; cursor: pointer; transition: background-color 0.15s; }
+  button:hover { background: #003366; }
+  input:focus-visible, button:focus-visible { outline: 3px solid #003366; outline-offset: 2px; }
+  .error { margin-top: 0.6rem; font-weight: 500; color: #b3261e; }
+  .uso { margin-top: 0.7rem; font-size: 0.92rem; color: #4d5863; }
+  .uso a { color: #1567AA; text-decoration: underline; text-underline-offset: 3px; }
+  .trampa { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  @media (max-width: 900px) { .recibir > div { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 520px) { .fila { flex-direction: column; } input { flex: none; } }
+</style>

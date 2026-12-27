@@ -1,0 +1,55 @@
+---
+import { getCache } from '@vercel/functions';
+import CampoCorreo from '@/components/CampoCorreo.astro';
+import Layout from '@/layouts/Layout.astro';
+import { guardarCorreo } from '@/lib/almacen';
+import { cifrar, leerCorreo, llaveCorreos } from '@/lib/correo';
+import { crearLimite } from '@/lib/limite';
+
+export const prerender = false;
+Astro.response.headers.set('cache-control', 'private, no-store');
+
+const llave = llaveCorreos();
+let listo = false, error: string | undefined, valor = '';
+
+function falla(estado: number, texto: string) {
+  Astro.response.status = estado;
+  error = texto;
+}
+
+if (Astro.request.method === 'POST' && llave) {
+  const chico = Number(Astro.request.headers.get('content-length') ?? 0) <= 5000;
+  const datos = chico ? await Astro.request.formData().catch(() => null) : null;
+  const escrito = datos?.get('correo'), correo = leerCorreo(escrito);
+  valor = typeof escrito === 'string' ? escrito.slice(0, 254) : '';
+  if (datos?.get('sitio')) listo = true; // lo llenó un programa: no se guarda, y no se le avisa
+  else if (!correo) falla(400, 'Revisa el correo: debe ser como nombre@ejemplo.cl.');
+  else {
+    // Muchas personas pueden escribir desde el wifi de la iglesia, por eso el tope por conexión es alto.
+    const limite = ((globalThis as any).__limiteCorreos ??= crearLimite(getCache(), { hora: 60, dia: 200, mes: 600 }, process.env.BLOB_READ_WRITE_TOKEN));
+    if (!(await limite(Astro.clientAddress))) falla(429, 'Ahora no podemos recibir más correos. Intenta de nuevo más tarde.');
+    else {
+      try {
+        await guardarCorreo(cifrar(correo, llave));
+        listo = true;
+      } catch (e) {
+        console.error('No se pudo guardar un correo:', (e as Error).name); // nunca el correo
+        falla(503, 'No pudimos guardarlo. Intenta de nuevo en unos minutos.');
+      }
+    }
+  }
+}
+---
+<Layout title={listo ? 'Listo, Iglesia Adventista Porvenir' : 'Recibir actividades, Iglesia Adventista Porvenir'} buscable={false}>
+  {listo || !llave ? (
+    <section class="section bg-white">
+      <div class="max-w-[1132px] mx-auto">
+        <h1 class="text-3xl sm:text-4xl font-bold leading-tight text-[#003366]">{listo ? 'Listo, recibimos tu correo' : 'Por ahora no estamos recibiendo correos'}</h1>
+        <p class="mt-4 mb-7 leading-relaxed max-w-[56ch]">
+          {listo ? 'Cuando empecemos a enviar las actividades, primero te escribiremos para que lo confirmes. Si no confirmas, no te escribiremos más.' : 'Las actividades están siempre en esta web.'}
+        </p>
+        <a href="/actividades" class="inline-block bg-[#1567AA] hover:bg-[#003366] text-white font-semibold px-6 py-3 rounded-lg transition-colors">Ver actividades</a>
+      </div>
+    </section>
+  ) : <CampoCorreo sola valor={valor} error={error} />}
+</Layout>

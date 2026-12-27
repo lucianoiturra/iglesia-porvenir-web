@@ -1,5 +1,6 @@
-import { get, put } from '@vercel/blob';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { del, get, list, put } from '@vercel/blob';
+import { randomBytes } from 'node:crypto';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Actividad } from './actividades.ts';
 import { validarEnvio, type Envio } from './envio.ts';
@@ -29,6 +30,32 @@ async function traer(nombre: string): Promise<Uint8Array<ArrayBuffer> | null> {
 export const guardarEnvio = (e: Envio) => guardar('actividades.json', JSON.stringify(e), 'application/json');
 export const guardarAfiche = (nombre: string, datos: Buffer) => guardar(`afiches/${nombre}`, datos, 'image/jpeg');
 export const traerAfiche = (nombre: string) => traer(`afiches/${nombre}`);
+
+// Correos ya cifrados, uno por archivo, hasta que la app los recoge.
+export const NOMBRE_CORREO = /^[0-9a-f]{32}$/;
+export const guardarCorreo = (dato: string) => guardar(`correos/${randomBytes(16).toString('hex')}`, dato, 'text/plain');
+
+export async function recogerCorreos(maximo: number) {
+  const prefijo = `${raiz()}/correos/`, local = carpeta();
+  const nombres = local
+    ? await readdir(path.join(local, prefijo)).catch((e) => { if (e.code === 'ENOENT') return []; throw e; })
+    : (await list({ prefix: prefijo, limit: maximo })).blobs.map((b) => b.pathname.slice(prefijo.length));
+  const correos: { nombre: string; dato: string }[] = [];
+  const validos = nombres.filter((n) => NOMBRE_CORREO.test(n)).slice(0, maximo);
+  for (let i = 0; i < validos.length; i += 20) {
+    correos.push(...(await Promise.all(validos.slice(i, i + 20).map(async (nombre) => {
+      const d = await traer(`correos/${nombre}`);
+      return d ? [{ nombre, dato: new TextDecoder().decode(d) }] : [];
+    }))).flat());
+  }
+  return correos;
+}
+
+export async function borrarCorreos(nombres: string[]) {
+  const rutas = nombres.map((n) => `${raiz()}/correos/${n}`), local = carpeta();
+  if (local) await Promise.all(rutas.map((r) => rm(path.join(local, r), { force: true })));
+  else if (rutas.length) await del(rutas);
+}
 
 let ultima: Actividad[] | null = null;
 
