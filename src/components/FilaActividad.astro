@@ -1,0 +1,37 @@
+---
+import { REPITE, type Actividad } from '@/lib/actividades';
+import { NOMBRES_DIA } from '@/data/horarios';
+import { fechaUTC, NOMBRES_MES } from '@/lib/semana';
+
+interface Props { actividad: Actividad; nivel?: 'h3' | 'h4' }
+const { actividad: a, nivel: Titulo = 'h3' } = Astro.props;
+const f = fechaUTC(a.fecha);
+const fin = a.fecha_fin && fechaUTC(a.fecha_fin);
+const datos = [
+  `${NOMBRES_DIA[f.getUTCDay()]}${a.hora ? `, ${a.hora}` : fin ? '' : ', todo el día'}${fin ? `, hasta el ${fin.getUTCDate()} de ${NOMBRES_MES[fin.getUTCMonth()]}` : ''}`,
+  a.lugar, a.repite && `Se repite ${REPITE[a.repite]}`,
+].filter(Boolean).join('. ');
+---
+<li class="fila" data-area={a.area}>
+  <time datetime={a.fecha}><b>{f.getUTCDate()}</b>{NOMBRES_MES[f.getUTCMonth()]}</time>
+  <div>
+    <Titulo><a href={`/actividades/${a.id}`} class:list={{ cancelada: a.cancelada }}>{a.titulo}</a></Titulo>
+    <p>{a.cancelada && <strong>Cancelada. </strong>}{datos}</p>
+  </div>
+</li>
+
+<style>
+  .fila { position: relative; display: grid; grid-template-columns: 7rem 1fr; gap: 1.5rem; align-items: center; padding: 1.25rem 0; border-top: 1px solid #dbe3ec; }
+  .fila[hidden] { display: none; }
+  .fila:last-child { border-bottom: 1px solid #dbe3ec; }
+  time { color: #003366; font-weight: 600; line-height: 1.25; }
+  time b { display: block; font-size: 1.9rem; font-weight: 700; }
+  div { min-width: 0; }
+  h3, h4 { font-size: 1.12rem; font-weight: 600; color: #003366; line-height: 1.4; overflow-wrap: anywhere; }
+  a::after { content: ''; position: absolute; inset: 0; } /* toda la fila se puede tocar */
+  .fila:hover a { text-decoration: underline; text-underline-offset: 4px; }
+  .fila a.cancelada { text-decoration: line-through; color: #5b6672; }
+  p { margin-top: 0.15rem; font-size: 0.95rem; color: #5b6672; overflow-wrap: anywhere; }
+  p strong { color: #a32020; font-weight: 600; }
+  @media (max-width: 640px) { .fila { grid-template-columns: 5rem 1fr; gap: 1rem; } }
+</style>

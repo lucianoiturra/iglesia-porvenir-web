@@ -1,0 +1,115 @@
+import { enSantiago, enPalabras, fechaUTC, NOMBRES_MES } from './semana.ts';
+
+export interface Actividad {
+  id: number;
+  titulo: string;
+  fecha: string;
+  hora: string | null;
+  fecha_fin: string | null;
+  hora_fin: string | null;
+  todo_el_dia: boolean;
+  lugar: string;
+  area: string;
+  descripcion: string;
+  enlace: string;
+  afiche: string | null;
+  cancelada: boolean;
+  serie: number | null;
+  repite: 'semanal' | 'quincenal' | 'mensual' | null;
+}
+
+export const REPITE = { semanal: 'todas las semanas', quincenal: 'cada dos semanas', mensual: 'una vez al mes' };
+
+/** Término comparable como texto. Sin hora de término se supone una hora. */
+export function termino(a: Actividad) {
+  const fin = a.fecha_fin ?? a.fecha;
+  if (a.todo_el_dia || (a.fecha_fin && !a.hora_fin)) return `${fin} 24:00`;
+  if (a.hora_fin) return `${fin} ${a.hora_fin}`;
+  const [h, m] = a.hora!.split(':');
+  return `${fin} ${String(+h + 1).padStart(2, '0')}:${m}`;
+}
+
+export function yaPaso(a: Actividad, ahora: Date) {
+  const { fecha, hora } = enSantiago(ahora);
+  return termino(a) <= `${fecha} ${hora}`;
+}
+
+const porFecha = (a: Actividad, b: Actividad) => `${a.fecha} ${a.hora ?? ''}`.localeCompare(`${b.fecha} ${b.hora ?? ''}`) || a.id - b.id;
+
+/** Lo que viene y no se repite: lo de todas las semanas ya está en la semana. */
+export function proximas(todas: Actividad[], ahora: Date, cuantas = 5) {
+  const vienen = todas.filter((a) => a.serie === null && !yaPaso(a, ahora)).sort(porFecha);
+  const destacada = vienen.find((a) => a.afiche && !a.cancelada) ?? null;
+  return { destacada, otras: vienen.filter((a) => a !== destacada).slice(0, cuantas) };
+}
+
+/** Todo lo que viene. Una serie ocupa una línea, con su próxima fecha que siga en pie. */
+export function lineas(todas: Actividad[], ahora: Date) {
+  const vistas = new Map<number, Actividad>();
+  const sueltas: Actividad[] = [];
+  for (const a of todas.filter((x) => !yaPaso(x, ahora)).sort(porFecha)) {
+    if (a.serie === null) sueltas.push(a);
+    else if (!vistas.has(a.serie) || (vistas.get(a.serie)!.cancelada && !a.cancelada)) vistas.set(a.serie, a);
+  }
+  return [...sueltas, ...vistas.values()].sort(porFecha);
+}
+
+export function porMes(actividades: Actividad[]) {
+  const meses: { clave: string; nombre: string; actividades: Actividad[] }[] = [];
+  for (const a of actividades) {
+    const clave = a.fecha.slice(0, 7);
+    if (meses.at(-1)?.clave !== clave) {
+      const mes = NOMBRES_MES[+clave.slice(5) - 1];
+      meses.push({ clave, nombre: `${mes[0].toUpperCase()}${mes.slice(1)} de ${clave.slice(0, 4)}`, actividades: [] });
+    }
+    meses.at(-1)!.actividades.push(a);
+  }
+  return meses;
+}
+
+export function cuando(a: Actividad) {
+  const dia = enPalabras(a.fecha);
+  if (!a.fecha_fin) return a.todo_el_dia ? `${dia}, todo el día` : a.hora_fin ? `${dia}, de ${a.hora} a ${a.hora_fin}` : `${dia}, ${a.hora}`;
+  const [desde, hasta] = [dia, enPalabras(a.fecha_fin)].map((x) => x[0].toLowerCase() + x.slice(1));
+  if (!a.todo_el_dia) return `Del ${desde}, ${a.hora}, al ${hasta}${a.hora_fin ? `, ${a.hora_fin}` : ''}`;
+  return `Del ${a.fecha.slice(0, 7) === a.fecha_fin.slice(0, 7) ? desde.replace(/ de .*/, '') : desde} al ${hasta}`;
+}
+
+/** La hora de Santiago como instante. Se prueba el desfase dos veces por si ese día cambia la hora. */
+function instante(fecha: string, hora: string) {
+  const local = Date.parse(`${fecha}T${hora}:00Z`);
+  let t = local;
+  for (let i = 0; i < 2; i++) {
+    const s = enSantiago(new Date(t));
+    t += local - Date.parse(`${s.fecha}T${s.hora}:00Z`);
+  }
+  return new Date(t);
+}
+
+const sello = (d: Date) => d.toISOString().replace(/[-:]|\.\d+/g, '');
+const texto = (s: string) => s.replace(/[\\;,]/g, '\\$&').replace(/\r?\n|\r/g, '\\n');
+
+/** Ninguna línea puede pasar de 75 bytes: las largas siguen en la de abajo, con un espacio. */
+function doblar(linea: string) {
+  let salida = '', largo = 0;
+  for (const c of linea) {
+    const b = Buffer.byteLength(c);
+    if (largo + b > 75) { salida += '\r\n '; largo = 1; }
+    salida += c;
+    largo += b;
+  }
+  return salida;
+}
+
+export function ics(a: Actividad, url: string, ahora: Date) {
+  const siguiente = (f: string) => new Date(fechaUTC(f).getTime() + 86_400_000).toISOString().slice(0, 10).replaceAll('-', '');
+  const inicio = a.todo_el_dia ? null : instante(a.fecha, a.hora!);
+  const fin = !inicio ? null : a.hora_fin ? instante(a.fecha_fin ?? a.fecha, a.hora_fin)
+    : a.fecha_fin ? instante(a.fecha_fin, '23:59') : new Date(inicio.getTime() + 3_600_000);
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Iglesia Adventista Porvenir//Actividades//ES', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+    `UID:actividad-${a.id}@iglesia-porvenir`, `DTSTAMP:${sello(ahora)}`,
+    ...(inicio && fin ? [`DTSTART:${sello(inicio)}`, `DTEND:${sello(fin)}`]
+      : [`DTSTART;VALUE=DATE:${a.fecha.replaceAll('-', '')}`, `DTEND;VALUE=DATE:${siguiente(a.fecha_fin ?? a.fecha)}`]),
+    `SUMMARY:${texto(a.titulo)}`, ...(a.lugar ? [`LOCATION:${texto(a.lugar)}`] : []), ...(a.descripcion ? [`DESCRIPTION:${texto(a.descripcion)}`] : []),
+    `URL:${url}`, `STATUS:${a.cancelada ? 'CANCELLED' : 'CONFIRMED'}`, 'END:VEVENT', 'END:VCALENDAR', ''].map(doblar).join('\r\n');
+}

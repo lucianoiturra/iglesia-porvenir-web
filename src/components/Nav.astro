@@ -3,12 +3,15 @@ const pathname = Astro.url.pathname;
 
 const navLinks = [
   { label: 'Inicio', href: '/' },
+  { label: 'Actividades', href: '/actividades' },
   { label: 'En vivo', href: '/transmisiones' },
   { label: 'Nosotros', href: '/nosotros' },
   { label: 'Nuevas Generaciones', href: '/proyecto' },
   { label: 'Contacto', href: '/contacto' },
 ];
 const aqui = pathname.replace(/\/$/, '') || '/';
+// La página de una actividad también es parte de Actividades.
+const actual = (href: string) => (aqui === href ? 'page' : href !== '/' && aqui.startsWith(href + '/') ? 'true' : undefined);
 ---
 
 <nav
@@ -40,9 +43,9 @@ const aqui = pathname.replace(/\/$/, '') || '/';
           class:list={[
             'px-4 py-2 rounded-md text-sm font-medium transition-colors',
             'text-white/75 hover:text-white hover:bg-white/10',
-            aqui === link.href && 'text-white bg-white/10',
+            actual(link.href) && 'text-white bg-white/10',
           ]}
-          aria-current={aqui === link.href ? 'page' : undefined}
+          aria-current={actual(link.href)}
         >
           {link.label}
         </a>
@@ -78,7 +81,7 @@ const aqui = pathname.replace(/\/$/, '') || '/';
         <li>
           <a
             href={link.href}
-            aria-current={aqui === link.href ? 'page' : undefined}
+            aria-current={actual(link.href)}
             class="block px-3 py-3 text-white/80 hover:text-white hover:bg-white/10 rounded-md transition-colors"
           >
             {link.label}

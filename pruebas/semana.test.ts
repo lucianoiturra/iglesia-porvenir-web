@@ -13,8 +13,8 @@ test('un lunes muestra la semana de domingo a sábado', () => {
   assert.equal(s.dias[6].titulo, 'Sábado 2 de enero');
   assert.deepEqual(s.dias.map((d) => d.esHoy), [false, true, false, false, false, false, false]);
   assert.deepEqual(s.dias.map((d) => d.pasado), [true, false, false, false, false, false, false]);
-  assert.deepEqual(s.dias[3].eventos.map((e) => e.inicio), ['19:30']);
-  assert.deepEqual(s.dias[6].eventos.map((e) => e.inicio), ['09:30', '18:30']);
+  assert.deepEqual(s.dias[3].eventos.map((e) => e.hora), ['19:30']);
+  assert.deepEqual(s.dias[6].eventos.map((e) => e.hora), ['09:30', '18:30']);
 });
 
 test('el sábado sigue hasta que termina lo último, y después pasa a la otra semana', () => {

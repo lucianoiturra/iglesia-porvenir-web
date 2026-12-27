@@ -2,9 +2,13 @@
 import Layout from '@/layouts/Layout.astro';
 import YouTubeEmbed from '@/components/YouTubeEmbed.astro';
 import SemanaSection from '@/components/sections/SemanaSection.astro';
+import ProximasSection from '@/components/sections/ProximasSection.astro';
+import { leerActividades } from '@/lib/almacen';
 
 // Se arma al pedirla: la semana cambia sin volver a publicar la web.
 export const prerender = false;
+const { actividades } = await leerActividades(Astro.response);
+const ahora = new Date();
 ---
 
 <Layout
@@ -18,7 +22,8 @@ export const prerender = false;
     }
   </script>
 
-  <SemanaSection />
+  <SemanaSection actividades={actividades} ahora={ahora} />
+  <ProximasSection actividades={actividades} ahora={ahora} />
 
   <section id="en-vivo" class="section bg-white" aria-labelledby="yt-title">
     <div class="max-w-[1132px] mx-auto grid grid-cols-1 lg:grid-cols-[1.25fr_1fr] gap-8 lg:gap-14 items-center">

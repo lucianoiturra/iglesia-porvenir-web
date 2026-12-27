@@ -1,0 +1,77 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import { cuando, REPITE, yaPaso } from '@/lib/actividades';
+import { leerActividades } from '@/lib/almacen';
+
+export const prerender = false;
+const { actividades, falla } = await leerActividades(Astro.response);
+const a = actividades.find((x) => String(x.id) === Astro.params.id);
+if (!a) Astro.response.status = falla ? 503 : 404;
+
+const ahora = new Date();
+const paso = a ? yaPaso(a, ahora) : false;
+const fechas = a?.serie ? actividades.filter((x) => x.serie === a.serie && x.id !== a.id && !x.cancelada && !yaPaso(x, ahora)).sort((x, y) => x.fecha.localeCompare(y.fecha)).slice(0, 4) : [];
+const url = new URL(`/actividades/${a?.id}`, Astro.site).href;
+const whatsapp = a && `https://wa.me/?text=${encodeURIComponent(`${a.titulo}\n${cuando(a)}${a.lugar ? `\n${a.lugar}` : ''}\n${url}`)}`;
+const resumen = a && [cuando(a), a.lugar, a.descripcion.replace(/\s+/g, ' ')].filter(Boolean).join('. ');
+---
+{a ? (
+  <Layout title={`${a.titulo}, Iglesia Adventista Porvenir`} description={resumen!.length > 200 ? `${resumen!.slice(0, 199)}…` : resumen!} ogImage={a.afiche ? `/afiches/${a.afiche}` : undefined}>
+    <article class="section bg-white">
+      <div class:list={['max-w-[1000px] mx-auto', 'hoja', { conAfiche: a.afiche }]}>
+        {a.afiche && <img src={`/afiches/${a.afiche}`} alt={`Afiche de ${a.titulo}`} />}
+        <div class="datos">
+          <a href="/actividades" class="volver">Todas las actividades</a>
+          {a.cancelada ? <p class="estado cancelada">Esta actividad se canceló.</p> : paso && <p class="estado">Esta actividad ya pasó.</p>}
+          <h1>{a.titulo}</h1>
+          <p class="cuando"><time datetime={a.fecha}>{cuando(a)}</time></p>
+          {a.lugar && <p>{a.lugar}</p>}
+          {a.repite && <p>Se repite {REPITE[a.repite]}.</p>}
+          {a.descripcion && <p class="descripcion">{a.descripcion}</p>}
+          <div class="botones">
+            {a.enlace && <a href={a.enlace} rel="noopener" class="boton lleno">Más información</a>}
+            {!a.cancelada && !paso && <a href={`/actividades/${a.id}.ics`} class="boton">Agregar a mi calendario</a>}
+            {!paso && <a href={whatsapp!} rel="noopener" class="boton">Compartir por WhatsApp</a>}
+          </div>
+          {fechas.length > 0 && (
+            <section aria-labelledby="fechas-title">
+              <h2 id="fechas-title">Próximas fechas</h2>
+              <ul>{fechas.map((x) => <li><a href={`/actividades/${x.id}`}>{cuando(x)}</a></li>)}</ul>
+            </section>
+          )}
+        </div>
+      </div>
+    </article>
+  </Layout>
+) : (
+  <Layout title="Actividad no encontrada, Iglesia Adventista Porvenir" buscable={false}>
+    <div class="section bg-white">
+      <div class="max-w-[1000px] mx-auto datos">
+        <h1>{falla ? 'No pudimos abrir esta actividad' : 'Esta actividad no está publicada'}</h1>
+        <p class="descripcion">{falla ? 'Intenta de nuevo en un minuto.' : 'Puede que el enlace esté incompleto. Mira lo que viene en Actividades.'}</p>
+        <div class="botones"><a href="/actividades" class="boton lleno">Ver actividades</a></div>
+      </div>
+    </div>
+  </Layout>
+)}
+
+<style>
+  .hoja.conAfiche { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 3.5rem; align-items: start; }
+  .hoja img { width: 100%; border-radius: 10px; }
+  .datos { overflow-wrap: anywhere; line-height: 1.65; }
+  .volver { display: inline-block; margin-bottom: 1.25rem; color: #1567AA; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
+  h1 { font-size: clamp(2rem, 4.4vw, 3rem); line-height: 1.12; font-weight: 700; letter-spacing: -0.015em; color: #003366; text-wrap: balance; }
+  .cuando { margin-top: 1rem; font-size: 1.15rem; font-weight: 600; color: #003366; }
+  .estado { width: fit-content; margin-bottom: 1rem; padding: 0.5rem 0.9rem; border-radius: 6px; background: #eaf2fa; color: #003366; font-weight: 600; }
+  .estado.cancelada { background: #fdecec; color: #a32020; }
+  .descripcion { margin-top: 1.25rem; max-width: 62ch; white-space: pre-line; }
+  .botones { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
+  .boton { padding: 0.7rem 1.35rem; border: 1px solid #1567AA; border-radius: 0.5rem; color: #1567AA; font-weight: 600; transition: background-color 0.15s; }
+  .boton:hover { background: #eaf2fa; }
+  .boton.lleno { background: #1567AA; color: #fff; }
+  .boton.lleno:hover { background: #003366; }
+  h2 { margin: 2.5rem 0 0.75rem; font-size: 1.25rem; font-weight: 600; color: #003366; }
+  li { padding: 0.35rem 0; }
+  li a { color: #1567AA; text-decoration: underline; text-underline-offset: 4px; }
+  @media (max-width: 768px) { .hoja.conAfiche { grid-template-columns: minmax(0, 1fr); gap: 2rem; } }
+</style>

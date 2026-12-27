@@ -1,8 +1,11 @@
 ---
 import { HORARIOS } from '@/data/horarios';
+import type { Actividad } from '@/lib/actividades';
 import { semana } from '@/lib/semana';
 
-const { esHoySabado, dias } = semana(new Date(), HORARIOS);
+interface Props { actividades: Actividad[]; ahora: Date }
+const { actividades, ahora } = Astro.props;
+const { esHoySabado, dias } = semana(ahora, HORARIOS, actividades);
 const sabado = dias[6];
 ---
 <section class="portada" aria-labelledby="portada-title">
@@ -14,7 +17,11 @@ const sabado = dias[6];
       {dias.slice(0, 6).map((d) => (
         <li class:list={['dia', { con: d.eventos.length > 0, pasado: d.pasado }]} aria-current={d.esHoy ? 'date' : undefined}>
           <time class="cuando" datetime={d.fecha}><span>{d.nombre}</span> <b>{d.numero}</b></time>
-          {d.eventos.map((e) => <p class="evento"><span>{e.inicio}</span> {e.titulo}</p>)}
+          {d.eventos.map((e) => (
+            <p class="evento">
+              <span>{e.cancelada ? 'Cancelada' : e.hora}</span> {e.href ? <a href={e.href} class:list={{ cancelada: e.cancelada }}>{e.titulo}</a> : e.titulo}
+            </p>
+          ))}
         </li>
       ))}
       <li class="sabado" aria-current={sabado.esHoy ? 'date' : undefined}>
@@ -22,10 +29,10 @@ const sabado = dias[6];
         <ul>
           {sabado.eventos.map((e) => (
             <li>
-              <span class="hora">{e.inicio}</span>
+              <span class="hora">{e.hora}</span>
               <div>
-                <strong>{e.titulo}</strong>
-                {(e.detalle || e.fin) && <small>{e.detalle ?? `Hasta las ${e.fin}`}</small>}
+                <strong>{e.href ? <a href={e.href} class:list={{ cancelada: e.cancelada }}>{e.titulo}</a> : e.titulo}</strong>
+                {e.cancelada ? <small class="aviso">Cancelada</small> : e.detalle && <small>{e.detalle}</small>}
               </div>
             </li>
           ))}
@@ -47,6 +54,11 @@ const sabado = dias[6];
   .dia.pasado, .dia.pasado b { color: #8fabc7; }
   .evento { margin-top: 0.65rem; line-height: 1.4; }
   .evento span { display: block; }
+  .evento, .sabado strong { min-width: 0; overflow-wrap: anywhere; }
+  .portada a { text-decoration: underline; text-decoration-color: rgb(147 197 253 / 0.7); text-underline-offset: 3px; }
+  .portada a:hover { text-decoration-color: currentColor; }
+  .portada a.cancelada { text-decoration: line-through; text-decoration-color: currentColor; }
+  .sabado small.aviso { color: #a32020; font-weight: 600; }
   .sabado { background: #fff; color: #3d4650; border-radius: 10px 10px 0 0; padding: 1.75rem 2rem 2rem; }
   .sabado h2 { font-size: 1.7rem; line-height: 1.2; font-weight: 700; color: #003366; margin-bottom: 0.9rem; }
   .sabado li { display: grid; grid-template-columns: 4.5rem 1fr; gap: 0.9rem; padding: 0.75rem 0; border-top: 1px solid #dbe3ec; }

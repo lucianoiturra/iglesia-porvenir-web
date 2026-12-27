@@ -1,0 +1,85 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import FilaActividad from '@/components/FilaActividad.astro';
+import { HORARIOS, NOMBRES_DIA } from '@/data/horarios';
+import { leerActividades } from '@/lib/almacen';
+import { lineas, porMes } from '@/lib/actividades';
+
+export const prerender = false;
+const { actividades } = await leerActividades(Astro.response);
+const todas = lineas(actividades, new Date());
+const meses = porMes(todas);
+const areas = [...new Set(todas.map((a) => a.area).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+---
+<Layout title="Actividades, Iglesia Adventista Porvenir" description="Las próximas actividades de la Iglesia Adventista Porvenir, en Porvenir 54, Santiago. Puedes llegar sin inscribirte.">
+  <header class="section !pb-0 bg-white">
+    <div class="max-w-[860px] mx-auto">
+      <h1 class="text-4xl sm:text-5xl font-bold leading-tight tracking-tight text-[#003366]">Actividades</h1>
+      <p class="mt-4 leading-relaxed max-w-[56ch]">
+        {todas.length ? 'Todas son abiertas: puedes llegar sin inscribirte.' : 'Por ahora no hay actividades especiales. Cada semana nos reunimos en Porvenir 54, y puedes llegar sin inscribirte.'}
+      </p>
+      {areas.length > 1 && (
+        <div id="filtro" class="filtro" role="group" aria-label="Mostrar por área" hidden>
+          <button type="button" aria-pressed="true" data-area="">Todas</button>
+          {areas.map((a) => <button type="button" aria-pressed="false" data-area={a}>{a}</button>)}
+        </div>
+      )}
+    </div>
+  </header>
+
+  <div class="section !pt-10 bg-white">
+    <div class="max-w-[860px] mx-auto">
+      {meses.map((m) => (
+        <section class="mes" aria-labelledby={`mes-${m.clave}`}>
+          <h2 id={`mes-${m.clave}`}>{m.nombre}</h2>
+          <ul>{m.actividades.map((a) => <FilaActividad actividad={a} />)}</ul>
+        </section>
+      ))}
+      {!todas.some((a) => a.serie) && (
+        <section class="mes" id="fijos" aria-labelledby="fijos-title">
+          <h2 id="fijos-title">Cada semana</h2>
+          <ul class="fijos">
+            {HORARIOS.filter((h) => h.enInicio !== false).map((h) => (
+              <li><span>{NOMBRES_DIA[h.dia]}, {h.inicio}</span><div><strong>{h.titulo}</strong>{h.detalle && <small>{h.detalle}</small>}</div></li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  </div>
+</Layout>
+
+<style>
+  .filtro { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.75rem; }
+  .filtro[hidden] { display: none; }
+  .filtro button { min-height: 44px; padding: 0.5rem 1rem; border: 1px solid #8fa3b8; border-radius: 0.5rem; color: #003366; font-weight: 500; cursor: pointer; }
+  .filtro button:hover { background: #eaf2fa; }
+  .filtro button[aria-pressed='true'] { background: #003366; border-color: #003366; color: #fff; }
+  .mes + .mes { margin-top: 3rem; }
+  .mes[hidden] { display: none; }
+  h2 { margin-bottom: 1rem; font-size: 1.5rem; line-height: 1.3; font-weight: 700; color: #003366; }
+  .fijos li { display: grid; grid-template-columns: 11rem 1fr; gap: 0.25rem 1.5rem; padding: 1rem 0; border-top: 1px solid #dbe3ec; }
+  .fijos li:last-child { border-bottom: 1px solid #dbe3ec; }
+  .fijos strong { display: block; font-weight: 600; color: #003366; }
+  .fijos small { font-size: 0.92rem; color: #5b6672; }
+  @media (max-width: 640px) { .fijos li { grid-template-columns: 1fr; } }
+</style>
+
+<script>
+  // Sin JavaScript se ven todas; el filtro solo aparece cuando puede funcionar.
+  const filtro = document.getElementById('filtro');
+  filtro?.removeAttribute('hidden');
+  filtro?.addEventListener('click', (e) => {
+    const boton = (e.target as HTMLElement).closest('button');
+    if (!boton) return;
+    const area = boton.dataset.area;
+    filtro.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === boton)));
+    document.querySelectorAll<HTMLElement>('.mes:not(#fijos)').forEach((mes) => {
+      const filas = [...mes.querySelectorAll<HTMLElement>('[data-area]')];
+      filas.forEach((f) => { f.hidden = !!area && f.dataset.area !== area; });
+      mes.hidden = filas.every((f) => f.hidden);
+    });
+    const fijos = document.getElementById('fijos');
+    if (fijos) fijos.hidden = !!area;
+  });
+</script>

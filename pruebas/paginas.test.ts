@@ -1,26 +1,66 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn, execSync, type ChildProcess } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
+import { createHash, generateKeyPairSync, sign } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { enSantiago, fechaUTC } from '../src/lib/semana.ts';
 
 const PUERTO = 4397;
 const BASE = `http://localhost:${PUERTO}`;
-const PAGINAS = ['/', '/proyecto', '/transmisiones', '/nosotros', '/contacto'];
+const PAGINAS = ['/', '/actividades', '/proyecto', '/transmisiones', '/nosotros', '/contacto'];
 const html: Record<string, string> = {};
-let servidor: ChildProcess;
+const vacio: Record<string, string> = {};
+let servidor: ChildProcess, almacen: string;
+
+const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+/** Envía como lo hace la app: firmado. */
+function enviar(metodo: string, ruta: string, cuerpo: string | Buffer, tipo = 'application/json') {
+  const momento = String(Math.floor(Date.now() / 1000));
+  const firma = sign(null, Buffer.from([metodo, ruta, momento, createHash('sha256').update(cuerpo).digest('hex')].join('\n')), privateKey).toString('base64');
+  return fetch(BASE + ruta, { method: metodo, body: cuerpo as BodyInit, headers: { 'content-type': tipo, 'x-porvenir-momento': momento, 'x-porvenir-firma': firma } });
+}
+
+const en = (dias: number) => new Date(fechaUTC(enSantiago(new Date()).fecha).getTime() + dias * 86_400_000).toISOString().slice(0, 10);
+const AFICHE = 'c'.repeat(24) + '.jpg';
+const act = (id: number, titulo: string, dias: number, c = {}) => ({
+  id, titulo, fecha: en(dias), hora: '20:00', fecha_fin: null, hora_fin: null, todo_el_dia: false, lugar: 'Iglesia Porvenir', area: 'Jóvenes',
+  descripcion: '', enlace: '', afiche: null, cancelada: false, serie: null, repite: null, ...c,
+});
+const ENVIO = [
+  act(1, 'Vigilia <script>alert(1)</script>', 20, { afiche: AFICHE, descripcion: 'Trae </script><img src=x onerror=alert(2)> abrigo', enlace: 'https://ejemplo.cl/x' }),
+  act(2, 'Paseo familiar', 25, { cancelada: true, area: 'Familia' }),
+  act(3, 'Campamento de ayer', -1),
+  act(4, 'Estudio de los martes', 12, { serie: 7, repite: 'semanal' }), act(5, 'Estudio de los martes', 19, { serie: 7, repite: 'semanal' }),
+  act(6, 'Reunión de hoy', 0, { hora: null, todo_el_dia: true }),
+];
 
 before(async () => {
-  servidor = spawn(process.execPath, ['node_modules/astro/bin/astro.mjs', 'dev', '--port', String(PUERTO)], { stdio: 'ignore' });
+  almacen = await mkdtemp(path.join(tmpdir(), 'porvenir-'));
+  servidor = spawn(process.execPath, ['node_modules/astro/bin/astro.mjs', 'dev', '--port', String(PUERTO)], {
+    stdio: 'ignore',
+    env: { ...process.env, PORVENIR_ALMACEN_LOCAL: almacen, PORVENIR_LLAVE_PUBLICA: publicKey.export({ format: 'der', type: 'spki' }).toString('base64') },
+  });
   for (let i = 0; i < 80; i++) {
     try { await fetch(BASE + '/nosotros'); break; } catch { await new Promise((r) => setTimeout(r, 250)); }
   }
-  await Promise.all(PAGINAS.map(async (p) => {
+  const leer = (donde: Record<string, string>, paginas: string[]) => Promise.all(paginas.map(async (p) => {
     const r = await fetch(BASE + p);
-    html[p] = r.status === 200 ? await r.text() : `ERROR ${r.status}`;
+    donde[p] = r.status === 200 ? await r.text() : `ERROR ${r.status}`;
   }));
+  await leer(vacio, ['/', '/actividades']);
+  await enviar('PUT', `/api/afiche/${AFICHE}`, Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(200)]), 'image/jpeg');
+  await enviar('POST', '/api/publicar', JSON.stringify({ version: 1, actividades: ENVIO }));
+  await leer(html, [...PAGINAS, ...ENVIO.map((a) => `/actividades/${a.id}`)]);
 }, { timeout: 50_000 });
-after(() => { servidor.kill(); });
+after(async () => { servidor.kill(); await rm(almacen, { recursive: true, force: true }); });
 
 const PROYECTO = ['problema', 'vision', 'salas', 'planos', 'galeria', 'presupuesto', 'donar', 'historia-avance'];
+
+test('todas las páginas abren', () => {
+  for (const [p, t] of [...Object.entries(html), ...Object.entries(vacio)]) assert.match(t, /<\/html>/, `${p}: ${t.slice(0, 40)}`);
+});
 
 test('todo el proyecto está en /proyecto', () => {
   for (const id of PROYECTO) assert.match(html['/proyecto'], new RegExp(`id="${id}"`), id);
@@ -46,7 +86,7 @@ test('los enlaces antiguos del inicio saben a dónde ir', () => {
 
 test('ningún enlace interno queda roto', async () => {
   for (const p of PAGINAS) for (const [, h] of html[p].matchAll(/<a\b[^>]*?href="([^"]+)"/g)) {
-    if (!/^[/#]/.test(h)) continue;
+    if (!/^[/#]/.test(h) || h.endsWith('.ics')) continue;
     const u = new URL(h, BASE + p);
     const destino = html[u.pathname] ?? '';
     assert.ok(destino && !destino.startsWith('ERROR'), `${p} → ${h}`);
@@ -81,4 +121,70 @@ test('los datos para Google se pueden leer', () => {
     assert.equal(d.address.streetAddress, 'Porvenir 54', p);
     assert.equal(d.url, 'https://iglesia-porvenir-web.vercel.app', p);
   }
+});
+
+test('sin actividades, el inicio y Actividades muestran los horarios fijos', () => {
+  assert.doesNotMatch(vacio['/'], /Próximas actividades/);
+  assert.match(vacio['/'], /Maranata Adoración/);
+  assert.match(vacio['/actividades'], /Maranata Adoración/);
+});
+
+test('un día de la semana muestra lo que hay en el calendario', () => {
+  assert.match(html['/'].split('Próximas actividades')[0], /href="\/actividades\/6"[^>]*>Reunión de hoy</);
+});
+
+test('el inicio destaca la próxima con afiche y no repite las series', () => {
+  assert.match(html['/'], /Próximas actividades/);
+  assert.match(html['/'], new RegExp(`src="/afiches/${AFICHE}"`));
+  assert.match(html['/'], /href="\/actividades\/2"/);
+  assert.match(html['/'], /Cancelada/);
+  const proximas = html['/'].split('Próximas actividades')[1];
+  assert.doesNotMatch(proximas, /Estudio de los martes|Campamento de ayer/);
+});
+
+test('Actividades reúne lo que viene; cada serie, una vez', () => {
+  const t = html['/actividades'];
+  assert.equal(t.match(/href="\/actividades\/[45]"/g)?.length, 1);
+  assert.match(t, /todas las semanas/);
+  assert.doesNotMatch(t, /Campamento de ayer/);
+});
+
+test('la página de una actividad', async () => {
+  const t = html['/actividades/1'];
+  assert.match(t, /Iglesia Porvenir/);
+  assert.match(t, /href="https:\/\/ejemplo\.cl\/x"/);
+  assert.match(t, /https:\/\/wa\.me\/\?text=/);
+  assert.match(t, new RegExp(`property="og:image" content="https://iglesia-porvenir-web.vercel.app/afiches/${AFICHE}"`));
+  assert.match(html['/actividades/3'], /ya pasó/);
+  assert.doesNotMatch(html['/actividades/3'], /\.ics"/);
+  assert.match(html['/actividades/2'], /se canceló/);
+  const r = await fetch(BASE + '/actividades/1.ics');
+  assert.match(r.headers.get('content-type') ?? '', /^text\/calendar/);
+  assert.match(await r.text(), /^BEGIN:VCALENDAR/);
+  for (const x of ['99', 'abc', '99.ics', '1e0', '01']) assert.equal((await fetch(`${BASE}/actividades/${x}`)).status, 404, x);
+});
+
+test('lo escrito en una actividad nunca se ejecuta', () => {
+  for (const p of ['/', '/actividades', '/actividades/1']) {
+    // Dentro de un atributo entre comillas, un < no abre nada.
+    assert.doesNotMatch(html[p].replace(/="[^"]*"/g, ''), /<script>alert|<img src=x/, p);
+    for (const [, d] of html[p].matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) JSON.parse(d);
+  }
+});
+
+test('solo la app puede enviar, y un envío rechazado no cambia nada', async () => {
+  const cuerpo = JSON.stringify({ version: 1, actividades: [] });
+  assert.equal((await fetch(BASE + '/api/publicar', { method: 'POST', body: cuerpo, headers: { 'content-type': 'application/json' } })).status, 401);
+  assert.equal((await fetch(`${BASE}/api/afiche/${AFICHE}`, { method: 'PUT', body: 'x', headers: { 'content-type': 'image/jpeg' } })).status, 401);
+  assert.equal((await enviar('POST', '/api/publicar', JSON.stringify({ version: 1, actividades: [{ ...ENVIO[0], notas: 'secreto' }] }))).status, 400);
+  assert.equal((await enviar('PUT', `/api/afiche/${AFICHE}`, 'x'.repeat(200), 'image/jpeg')).status, 400);
+  assert.equal((await enviar('PUT', '/api/afiche/otro.jpg', 'x'.repeat(200), 'image/jpeg')).status, 400);
+  assert.match(await (await fetch(BASE + '/')).text(), /Paseo familiar/);
+});
+
+test('las páginas vivas se guardan cinco minutos, y los afiches para siempre', async () => {
+  for (const p of ['/', '/actividades', '/actividades/1']) assert.match((await fetch(BASE + p)).headers.get('cache-control') ?? '', /s-maxage=300/, p);
+  const r = await fetch(`${BASE}/afiches/${AFICHE}`);
+  assert.equal(r.headers.get('content-type'), 'image/jpeg');
+  assert.match(r.headers.get('cache-control') ?? '', /immutable/);
 });

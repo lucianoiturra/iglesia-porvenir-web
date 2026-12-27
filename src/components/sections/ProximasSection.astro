@@ -1,0 +1,46 @@
+---
+import FilaActividad from '@/components/FilaActividad.astro';
+import { cuando, proximas, type Actividad } from '@/lib/actividades';
+
+interface Props { actividades: Actividad[]; ahora: Date }
+const { destacada: d, otras } = proximas(Astro.props.actividades, Astro.props.ahora);
+---
+{(d || otras.length > 0) && (
+  <section class="section bg-white proximas" aria-labelledby="proximas-title">
+    <div class="max-w-[1132px] mx-auto">
+      <div class="cabeza">
+        <h2 id="proximas-title" class="text-3xl sm:text-4xl font-bold leading-tight text-[#003366]">Próximas actividades</h2>
+        <a href="/actividades" class="enlace">Ver todas las actividades</a>
+      </div>
+      {d && (
+        <article class="destacada">
+          <img src={`/afiches/${d.afiche}`} alt={`Afiche de ${d.titulo}`} />
+          <div>
+            <p class="fecha">{cuando(d)}</p>
+            <h3>{d.titulo}</h3>
+            {d.lugar && <p>{d.lugar}</p>}
+            {d.descripcion && <p class="resumen">{d.descripcion}</p>}
+            <a href={`/actividades/${d.id}`} class="boton">Ver actividad</a>
+          </div>
+        </article>
+      )}
+      {otras.length > 0 && <ul>{otras.map((a) => <FilaActividad actividad={a} />)}</ul>}
+    </div>
+  </section>
+)}
+
+<style>
+  .cabeza { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem 1.5rem; margin-bottom: 2rem; }
+  .enlace { color: #1567AA; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
+  .destacada { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 3rem; align-items: center; padding-bottom: 2.75rem; }
+  .destacada img { width: 100%; max-height: 480px; object-fit: contain; border-radius: 10px; }
+  .fecha { color: #5b6672; font-weight: 500; }
+  h3 { margin: 0.4rem 0 0.6rem; font-size: 1.9rem; line-height: 1.2; font-weight: 700; color: #003366; overflow-wrap: anywhere; }
+  .resumen { margin-top: 0.6rem; max-width: 58ch; line-height: 1.65; white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; overflow: hidden; }
+  .boton { display: inline-block; margin-top: 1.5rem; padding: 0.75rem 1.5rem; border-radius: 0.5rem; background: #1567AA; color: #fff; font-weight: 600; transition: background-color 0.15s; }
+  .boton:hover { background: #003366; }
+  @media (max-width: 768px) {
+    .destacada { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    .destacada img { max-width: 300px; }
+  }
+</style>
