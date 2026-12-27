@@ -158,6 +158,7 @@ test('la página de una actividad', async () => {
   assert.match(html['/actividades/3'], /ya pasó/);
   assert.doesNotMatch(html['/actividades/3'], /\.ics"/);
   assert.match(html['/actividades/2'], /se canceló/);
+  assert.match(html['/actividades/2'], /wa\.me\/\?text=Cancelada%3A%20Paseo/);
   const r = await fetch(BASE + '/actividades/1.ics');
   assert.match(r.headers.get('content-type') ?? '', /^text\/calendar/);
   assert.match(await r.text(), /^BEGIN:VCALENDAR/);

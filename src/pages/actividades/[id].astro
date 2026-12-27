@@ -12,7 +12,7 @@ const ahora = new Date();
 const paso = a ? yaPaso(a, ahora) : false;
 const fechas = a?.serie ? actividades.filter((x) => x.serie === a.serie && x.id !== a.id && !x.cancelada && !yaPaso(x, ahora)).sort((x, y) => x.fecha.localeCompare(y.fecha)).slice(0, 4) : [];
 const url = new URL(`/actividades/${a?.id}`, Astro.site).href;
-const whatsapp = a && `https://wa.me/?text=${encodeURIComponent(`${a.titulo}\n${cuando(a)}${a.lugar ? `\n${a.lugar}` : ''}\n${url}`)}`;
+const whatsapp = a && `https://wa.me/?text=${encodeURIComponent(`${a.cancelada ? 'Cancelada: ' : ''}${a.titulo}\n${cuando(a)}${a.lugar ? `\n${a.lugar}` : ''}\n${url}`)}`;
 const resumen = a && [cuando(a), a.lugar, a.descripcion.replace(/\s+/g, ' ')].filter(Boolean).join('. ');
 ---
 {a ? (
