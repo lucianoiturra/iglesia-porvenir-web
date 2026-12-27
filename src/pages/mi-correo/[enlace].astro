@@ -1,0 +1,85 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import { leerEnlace, leerQuiere, type Quiere } from '@/lib/enlace';
+import { guardarRespuesta } from '@/lib/respuesta';
+import { REDES } from '@/data/iglesia';
+
+/** Abrirla no hace nada: algunos programas de correo abren los enlaces solos. Hay que tocar un botón. */
+export const prerender = false;
+Astro.response.headers.set('cache-control', 'private, no-store');
+
+const clave = leerEnlace(Astro.params.enlace, process.env.PORVENIR_LLAVE_PUBLICA ?? '');
+const baja = Astro.url.searchParams.has('baja');
+const instagram = REDES.find((r) => r.nombre === 'Instagram')!;
+let listo: Quiere | null = null, error = '';
+
+if (!clave) Astro.response.status = 404;
+else if (Astro.request.method === 'POST') {
+  const chico = Number(Astro.request.headers.get('content-length') ?? 0) <= 2000;
+  const quiere = leerQuiere((chico ? await Astro.request.formData().catch(() => null) : null)?.get('quiere'));
+  const r = quiere && (await guardarRespuesta(clave, quiere));
+  if (r === 'listo') listo = quiere;
+  else {
+    Astro.response.status = !quiere ? 400 : r === 'tope' ? 429 : 503;
+    error = !quiere ? 'Elige una opción.' : `No pudimos guardarlo. Intenta de nuevo más tarde, o escríbenos por Instagram, ${instagram.cuenta}.`;
+  }
+}
+
+const titulo = !clave ? 'Este enlace no sirve' : listo === 'baja' ? 'Listo, no recibirás más correos' : listo ? 'Listo, tu correo quedó confirmado' : baja ? '¿Dejar de recibir los correos?' : '¿Cada cuánto quieres que te escribamos?';
+---
+<Layout title={`${titulo}, Iglesia Adventista Porvenir`} buscable={false}>
+  <section class="ancho mi-correo">
+    <h1 class="t1">{titulo}</h1>
+    {!clave ? (
+      <>
+        <p class="bajada">Puede estar incompleto. Ábrelo de nuevo desde el correo, o deja tu correo otra vez y te enviaremos uno nuevo.</p>
+        <a href="/recibir" class="boton">Dejar mi correo</a>
+      </>
+    ) : listo ? (
+      <>
+        <p class="bajada">{listo === 'baja' ? 'Si cambias de idea, puedes dejar tu correo de nuevo en esta web.' : listo === 'semana' ? 'Recibirás todos los correos con lo que viene en la iglesia.' : 'Recibirás como máximo un correo al mes.'}</p>
+        <a href="/actividades" class="boton">Ver actividades</a>
+        {listo !== 'baja' && <p class="nota">Si el mensaje para confirmar te llegó hace más de 30 días, deja tu correo <a href="/recibir">de nuevo en la web</a>.</p>}
+      </>
+    ) : baja ? (
+      <form method="post">
+        <p class="bajada">Si sigues, no te escribiremos más. Las actividades siguen publicadas en esta web.</p>
+        {error && <p class="error" role="alert">{error}</p>}
+        <button name="quiere" value="baja" class="boton">No recibir más correos</button>
+        <p class="nota"><a href={Astro.url.pathname}>Prefiero recibir solo uno al mes</a></p>
+      </form>
+    ) : (
+      <>
+        <form method="post">
+          <fieldset>
+            <legend class="sr-only">Cada cuánto</legend>
+            <label><input type="radio" name="quiere" value="semana" checked /><span><b>Todos los correos</b>Lo que viene en la iglesia y los avisos, como un cambio de hora.</span></label>
+            <label><input type="radio" name="quiere" value="mes" /><span><b>Solo uno al mes</b>Para enterarte sin recibir tantos mensajes.</span></label>
+          </fieldset>
+          {error && <p class="error" role="alert">{error}</p>}
+          <button class="boton">Confirmar mi correo</button>
+        </form>
+        <form method="post"><button name="quiere" value="baja" class="salir">No quiero recibir correos</button></form>
+      </>
+    )}
+  </section>
+</Layout>
+
+<style>
+  .mi-correo { padding-block: clamp(2.5rem, 7vw, 6.5rem) clamp(4rem, 9vw, 8rem); }
+  h1 { max-width: 16em; }
+  .bajada { margin-top: 1.2rem; }
+  .boton { margin-top: 1.8rem; }
+  .nota { max-width: 52ch; margin-top: 1.4rem; font-size: 0.95rem; color: #333B68; }
+  .nota a, .salir { color: var(--color-azul); text-decoration: underline; text-underline-offset: 3px; }
+  .error { margin-top: 1rem; font-weight: 500; color: #B3261E; }
+  form { max-width: 620px; }
+  fieldset { display: grid; gap: 0.75rem; margin: 2rem 0 0; padding: 0; border: 0; }
+  label { display: flex; gap: 0.9rem; align-items: flex-start; padding: 1rem 1.2rem; border: 1.5px solid #5A659C; border-radius: 6px; background: #fff; line-height: 1.5; color: #333B68; cursor: pointer; }
+  label:has(:checked) { border-color: var(--color-azul); background: var(--color-muro); box-shadow: inset 0 0 0 1px var(--color-azul); }
+  label:has(:focus-visible) { outline: 3px solid var(--color-azul); outline-offset: 3px; }
+  label b { display: block; font-weight: 600; color: var(--color-tinta); }
+  input { flex: none; width: 1.25rem; height: 1.25rem; margin-top: 0.15rem; accent-color: var(--color-azul); outline: none; }
+  .salir { margin-top: 0.75rem; min-height: 44px; }
+  @media (max-width: 520px) { .boton { width: 100%; } }
+</style>

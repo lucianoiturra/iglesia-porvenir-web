@@ -377,3 +377,53 @@ test('una reprogramada avisa en el día anterior y en su página, y al compartir
   assert.match(html['/actividades/9'], /wa\.me\/\?text=Nueva%20fecha%3A%20Concierto/);
   assert.match(html['/actividades/2'], /Esta actividad se canceló/);
 });
+
+const enlazar = (clave: string) => `${clave}.${sign(null, Buffer.from(`porvenir-enlace\n${clave}`), privateKey).toString('base64url')}`;
+const vaciar = async () => {
+  const { correos } = await (await enviar('POST', '/api/correos/recoger', '{}')).json();
+  await enviar('POST', '/api/correos/borrar', JSON.stringify({ nombres: correos.map((c: { nombre: string }) => c.nombre) }));
+  return correos.map((c: { dato: string }) => abrir(c.dato));
+};
+
+test('confirmar: abrir el enlace no hace nada, el botón sí', async () => {
+  const clave = '1'.repeat(32), url = `${BASE}/mi-correo/${enlazar(clave)}`, r = await fetch(url), t = await r.text();
+  assert.equal(r.status, 200);
+  assert.match(t, /Todos los correos[\s\S]*Solo uno al mes[\s\S]*Confirmar mi correo/);
+  assert.match(t, /noindex/);
+  assert.doesNotMatch(t, /insights/, 'el enlace es personal: no se cuenta');
+  assert.match(r.headers.get('cache-control') ?? '', /no-store/);
+  assert.match(await (await fetch(url + '?baja')).text(), /No recibir más correos/);
+  assert.equal((await guardados()).length, 0);
+  const elegir = (quiere: string, origin = BASE) => fetch(url, { method: 'POST', body: new URLSearchParams({ quiere }), headers: { origin } });
+  assert.match(await (await elegir('mes')).text(), /tu correo quedó confirmado[\s\S]*un correo al mes/);
+  assert.match(await (await elegir('baja')).text(), /no recibirás más correos/);
+  assert.equal((await elegir('todo')).status, 400);
+  assert.equal((await elegir('semana', 'https://malo.cl')).status, 403);
+  const van = await vaciar();
+  assert.deepEqual(van.map((x: { clave: string; quiere: string }) => [x.clave, x.quiere]).sort(), [[clave, 'baja'], [clave, 'mes']]);
+  assert.ok(van.every((x: { en: string }) => /Z$/.test(x.en)));
+});
+
+test('la baja de un clic llega sin decir desde dónde', async () => {
+  const clave = '2'.repeat(32), url = `${BASE}/api/baja/${enlazar(clave)}`;
+  const ver = await fetch(url, { redirect: 'manual' });
+  assert.equal(ver.status, 303);
+  assert.equal(ver.headers.get('location'), `/mi-correo/${enlazar(clave)}?baja`);
+  assert.equal((await guardados()).length, 0);
+  const r = await fetch(url, { method: 'POST', body: new URLSearchParams({ 'List-Unsubscribe': 'One-Click' }) });
+  assert.equal(r.status, 200);
+  assert.deepEqual((await vaciar()).map((x: { quiere: string }) => x.quiere), ['baja']);
+});
+
+test('un enlace inventado no guarda nada, y uno repetido tiene tope', async () => {
+  const falso = '3'.repeat(32) + '.' + 'A'.repeat(86), r = await fetch(`${BASE}/mi-correo/${falso}`);
+  assert.equal(r.status, 404);
+  assert.match(await r.text(), /Este enlace no sirve/);
+  assert.equal((await fetch(`${BASE}/mi-correo/${falso}`, { method: 'POST', body: new URLSearchParams({ quiere: 'semana' }), headers: { origin: BASE } })).status, 404);
+  assert.equal((await fetch(`${BASE}/api/baja/${falso}`, { method: 'POST' })).status, 404);
+  assert.equal((await guardados()).length, 0);
+  const estados = [];
+  for (let i = 0; i < 6; i++) estados.push((await fetch(`${BASE}/api/baja/${enlazar('4'.repeat(32))}`, { method: 'POST' })).status);
+  assert.deepEqual(estados, [200, 200, 200, 200, 200, 503]);
+  await vaciar();
+});

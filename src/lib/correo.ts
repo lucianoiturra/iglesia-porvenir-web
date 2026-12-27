@@ -12,10 +12,12 @@ export function leerCorreo(x: unknown): string | null {
 }
 
 /** Solo la app puede abrirlo: la llave privada nunca llega a la web. */
-export function cifrar(correo: string, llave: string, ahora = new Date()): string {
+export function cifrarDatos(que: Record<string, string>, llave: string, ahora = new Date()): string {
   const key = createPublicKey({ key: Buffer.from(llave, 'base64'), format: 'der', type: 'spki' });
-  const datos = Buffer.from(JSON.stringify({ correo, en: ahora.toISOString() }));
+  const datos = Buffer.from(JSON.stringify({ ...que, en: ahora.toISOString() }));
   return publicEncrypt({ key, padding: constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' }, datos).toString('base64');
 }
+
+export const cifrar = (correo: string, llave: string, ahora = new Date()) => cifrarDatos({ correo }, llave, ahora);
 
 export const llaveCorreos = () => process.env.PORVENIR_LLAVE_CORREOS ?? '';

@@ -12,6 +12,8 @@ export default defineConfig({
   // La web no transforma imágenes al vuelo: así el servidor no abre archivos de imagen.
   image: { service: passthroughImageService() },
   redirects: { '/galeria': '/proyecto#galeria' },
+  // La misma regla está en src/middleware.ts, con una excepción para la baja de un clic.
+  security: { checkOrigin: false },
   integrations: [react()],
   vite: {
     plugins: [tailwindcss()],
