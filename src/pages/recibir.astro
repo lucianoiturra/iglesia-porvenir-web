@@ -26,8 +26,10 @@ if (Astro.request.method === 'POST' && llave) {
   else if (!correo) falla(400, 'Revisa el correo: debe ser como nombre@ejemplo.cl.');
   else {
     // Muchas personas pueden escribir desde el wifi de la iglesia, por eso el tope por conexión es alto.
-    const limite = ((globalThis as any).__limiteCorreos ??= crearLimite(getCache(), { hora: 60, dia: 200, mes: 600 }, process.env.BLOB_READ_WRITE_TOKEN));
-    if (!(await limite(Astro.clientAddress))) falla(429, 'Ahora no podemos recibir más correos. Intenta de nuevo más tarde.');
+    const limite = ((globalThis as any).__limiteCorreos ??= crearLimite(getCache(), { hora: 60, dia: 200, mes: 300 }, process.env.BLOB_READ_WRITE_TOKEN));
+    // La pone Vercel y no se puede falsear. Astro.clientAddress falla si no está.
+    const ip = Astro.request.headers.get('x-vercel-forwarded-for')?.split(',')[0].trim() || 'sin dirección';
+    if (!(await limite(ip))) falla(429, 'Ahora no podemos recibir más correos. Intenta de nuevo más tarde.');
     else {
       try {
         await guardarCorreo(cifrar(correo, llave));
