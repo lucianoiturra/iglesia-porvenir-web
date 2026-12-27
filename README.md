@@ -25,7 +25,7 @@ npm run preview # previsualizar el build
 ```
 ## Cómo funciona
 
-Sitio hecho con Astro. El inicio se arma al pedirlo y se guarda cinco minutos, para que la semana esté al día; las demás páginas se generan al publicar. Los horarios fijos salen de `src/data/horarios.ts`. Pruebas: `npm test`. Los componentes React interactivos se hidratan en el cliente con `client:load`.
+Sitio hecho con Astro. El inicio se arma al pedirlo y se guarda cinco minutos, para que la semana esté al día; las demás páginas se generan al publicar. Las actividades llegan firmadas desde la app del equipo (`/api/publicar`) y se guardan en Vercel Blob; la llave pública va en `PORVENIR_LLAVE_PUBLICA`. En el computador, `PORVENIR_ALMACEN_LOCAL` usa una carpeta en su lugar. Los horarios fijos salen de `src/data/horarios.ts`. Pruebas: `npm test`. Los componentes React interactivos se hidratan en el cliente con `client:load`.
 
 ```
 Usuario → Astro page (SSR/SSG)
