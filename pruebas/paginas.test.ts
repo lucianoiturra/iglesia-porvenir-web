@@ -74,3 +74,11 @@ test('la dirección es la misma en todas partes', () => {
     assert.deepEqual([...new Set(n)], ['54'], p);
   }
 });
+
+test('los datos para Google se pueden leer', () => {
+  for (const p of PAGINAS) {
+    const d = JSON.parse(html[p].match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1] ?? '');
+    assert.equal(d.address.streetAddress, 'Porvenir 54', p);
+    assert.equal(d.url, 'https://iglesia-porvenir-web.vercel.app', p);
+  }
+});

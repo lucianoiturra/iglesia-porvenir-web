@@ -59,8 +59,7 @@ const imagen = new URL(ogImage, Astro.site).href;
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
     <!-- Schema.org -->
-    <script type="application/ld+json">
-      {JSON.stringify({
+    <script is:inline type="application/ld+json" set:html={JSON.stringify({
         "@context": "https://schema.org",
         "@type": "ReligiousOrganization",
         "name": "Iglesia Adventista del Séptimo Día · Comunidad Porvenir",
@@ -73,8 +72,7 @@ const imagen = new URL(ogImage, Astro.site).href;
           "addressRegion": "Región Metropolitana",
           "addressCountry": "CL"
         }
-      })}
-    </script>
+      })} />
   </head>
   <body class="min-h-screen flex flex-col">
     <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:p-4 focus:bg-white focus:text-[#003366] font-bold">Saltar al contenido principal</a>
