@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Los colores salen de los vitrales del templo. El amarillo solo se usa en el rayo del vitral. */
+/* Los colores salen de los vitrales del templo. El amarillo solo se usa en el filo del sábado, en las olas. */
 @theme static {
   --color-papel: #F3F5FC;
   --color-tinta: #0A1040;
@@ -50,7 +50,7 @@
   /* El eje de toda la web: el título a la izquierda y la información a la derecha, siempre en la misma línea. */
   .eje { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1.75rem clamp(2.5rem, 5vw, 5rem); align-items: start; }
   .noche { background-color: var(--color-noche); color: #fff; }
-  /* Una veta de vidrio apenas visible, para que el azul no sea plano. Aparece de a poco desde arriba. */
+  /* Una veta apenas visible, como de agua, para que el azul no sea plano. Aparece de a poco desde arriba. */
   .veta { position: relative; isolation: isolate; }
   .veta::before {
     content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: url('/veta.webp') 0 0 / 1200px 600px;

@@ -1,5 +1,5 @@
 ---
-/** Portada de las páginas interiores: el título sobre lo claro y una franja fina de vitral por debajo. */
+/** Portada de las páginas interiores: el título sobre lo claro y una franja fina de olas por debajo. */
 interface Props { titulo: string }
 ---
 <header class="encabezado">
@@ -7,7 +7,7 @@ interface Props { titulo: string }
     <h1 class="t1">{Astro.props.titulo}</h1>
     <div class="texto"><slot /></div>
   </div>
-  <img src="/vitral-pagina.svg" alt="" />
+  <img src="/olas-pagina.svg" alt="" />
 </header>
 
 <style>

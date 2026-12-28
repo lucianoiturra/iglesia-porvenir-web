@@ -3,7 +3,8 @@ import { HORARIOS } from '@/data/horarios';
 import { MAPA } from '@/data/iglesia';
 import type { Actividad } from '@/lib/actividades';
 import { semana } from '@/lib/semana';
-import vitral from '@/assets/vitral.svg?raw';
+import olas from '@/assets/olas.svg?raw';
+import olasCelular from '@/assets/olas-celular.svg?raw';
 
 interface Props { actividades: Actividad[]; ahora: Date }
 const { actividades, ahora } = Astro.props;
@@ -14,7 +15,8 @@ const otros = dias.slice(0, 6).filter((d) => !d.pasado).flatMap((d) => d.eventos
 const esHora = (h: string) => /^\d/.test(h);
 ---
 <section class="portada" aria-labelledby="portada-title">
-  <div class="vidrio" set:html={vitral} />
+  <div class="olas ancha" set:html={olas} />
+  <div class="olas celular" set:html={olasCelular} />
   <div class="ancho">
     <div class="texto">
       <h1 id="portada-title">Te esperamos {esHoySabado ? 'hoy' : 'este sábado'} en Porvenir</h1>
@@ -55,19 +57,20 @@ const esHora = (h: string) => /^\d/.test(h);
 </section>
 
 <script>
-  // Los vidrios esperan a que el vitral esté a la vista: en el celular queda más abajo.
-  const vidrio = document.querySelector('.vidrio')!;
-  new IntersectionObserver(([e], o) => {
-    if (e.isIntersecting) { vidrio.classList.add('a-la-vista'); o.disconnect(); }
-  }, { threshold: matchMedia('(max-width: 900px)').matches ? 0.85 : 0.6 }).observe(vidrio);
+  // La semana espera a que las olas estén a la vista: en el celular quedan más abajo.
+  const olas = new IntersectionObserver((todas) => {
+    for (const e of todas) if (e.isIntersecting) { e.target.classList.add('a-la-vista'); olas.unobserve(e.target); }
+  }, { threshold: 0.6 });
+  document.querySelectorAll('.olas').forEach((o) => olas.observe(o));
 </script>
 
 <style>
   .portada { position: relative; isolation: isolate; overflow: clip; }
   .portada > .ancho { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 5rem); align-items: start; padding-top: clamp(2rem, 5vw, 5rem); }
-  /* El vitral queda detrás; el texto deja libre su alto. */
-  .vidrio { position: absolute; z-index: -1; inset: auto 0 0; height: clamp(200px, 18.5vw, 330px); }
-  .vidrio :global(svg) { display: block; width: 100%; height: 100%; overflow: visible; }
+  /* Las olas quedan detrás; el texto deja libre su alto. */
+  .olas { --dia: 0; position: absolute; z-index: -1; inset: auto 0 0; height: clamp(200px, 18.5vw, 330px); }
+  .olas :global(svg) { display: block; width: 100%; height: 100%; }
+  .celular { display: none; }
   .texto { padding-bottom: clamp(205px, 21vw, 360px); }
   h1 { max-width: 9.5em; font-size: clamp(2.6rem, 6vw, 5.7rem); line-height: 1; font-weight: 600; letter-spacing: -0.045em; text-wrap: balance; }
   .texto p { max-width: 32ch; margin: 1.6rem 0; font-size: clamp(1.1rem, 1.5vw, 1.35rem); line-height: 1.5; color: var(--color-suave); }
@@ -97,18 +100,29 @@ const esHora = (h: string) => /^\d/.test(h);
   li a:hover { text-decoration-thickness: 3px; }
   li a.cancelada { text-decoration: line-through; }
 
-  /* Al abrir, los vidrios se encienden de a uno, siguiendo la luz. */
+  /* Al abrir es de noche, y los días se encienden de a uno. El sábado llega al final, un poco más lento. */
   @media (prefers-reduced-motion: no-preference) {
-    .vidrio :global(g path) { animation: encender 0.9s ease-out calc(0.1s + var(--d) * 0.7) backwards; }
-    :global(.js) .vidrio:not(.a-la-vista) :global(g path) { animation-play-state: paused; }
+    .olas :global(path) { animation: encender 0.7s ease-out calc(0.15s + var(--dia) * 0.2s) backwards; }
+    .olas :global(g:nth-child(2)) { --dia: 1; }
+    .olas :global(g:nth-child(3)) { --dia: 2; }
+    .olas :global(g:nth-child(4)) { --dia: 3; }
+    .olas :global(g:nth-child(5)) { --dia: 4; }
+    .olas :global(g:nth-child(6)) { --dia: 5; }
+    .olas :global(g:nth-child(7)) { --dia: 6.5; }
+    .olas :global(g:nth-child(7) path) { animation-name: amanecer; animation-duration: 1.3s; }
+    :global(.js) .olas:not(.a-la-vista) :global(path) { animation-play-state: paused; }
   }
-  @keyframes encender { from { fill: #131A55; } }
+  @keyframes encender { from { fill: #131A55; stroke: #131A55; } }
+  /* Pasa por el celeste: directo de la noche al blanco, se vería gris. */
+  @keyframes amanecer { from { fill: #131A55; stroke: #131A55; } 55% { fill: #2A93F3; stroke: #2A93F3; } }
 
   @media (max-width: 900px) {
     .portada > .ancho { grid-template-columns: minmax(0, 1fr); gap: 1.8rem; padding-top: 1.75rem; }
     .texto { padding-bottom: 0; }
     .texto p { margin: 1rem 0 1.2rem; }
-    .vidrio { height: 330px; }
+    .olas { height: 200px; }
+    .ancha { display: none; }
+    .celular { display: block; }
     .semana { margin-bottom: 8.5rem; }
     .sabado li { gap: 0.9rem; }
   }

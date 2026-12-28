@@ -5,7 +5,7 @@ const fijos = HORARIOS.filter((h) => h.enInicio !== false);
 const cadaSemana = [...new Set(fijos.map((h) => h.dia))].map((dia) => `${NOMBRES_DIA[dia]}, ${fijos.filter((h) => h.dia === dia).map((h) => h.inicio).join(' y ')}`);
 ---
 <footer class="noche">
-  <img class="vitral" src="/vitral-pie.svg" alt="" loading="lazy" />
+  <img class="olas" src="/olas-pie.svg" alt="" loading="lazy" />
   <div class="ancho pie">
     <div>
       <p class="t2">Porvenir 54, Santiago</p>
@@ -25,10 +25,10 @@ const cadaSemana = [...new Set(fijos.map((h) => h.dia))].map((dia) => `${NOMBRES
 </footer>
 
 <style>
-  .vitral { display: block; width: 100%; height: clamp(44px, 4.45vw, 90px); background: var(--color-papel); }
+  .olas { display: block; width: 100%; height: clamp(44px, 4.45vw, 90px); background: var(--color-papel); }
   /* La ola sigue el color de la sección que tiene encima. */
-  :global(main:has(> .recibir:last-of-type:not(.sola), > .salas:last-of-type)) + footer .vitral { background: var(--color-muro); }
-  :global(main:has(> .noche:last-of-type)) + footer .vitral { background: none; }
+  :global(main:has(> .recibir:last-of-type:not(.sola), > .salas:last-of-type)) + footer .olas { background: var(--color-muro); }
+  :global(main:has(> .noche:last-of-type)) + footer .olas { background: none; }
   .pie { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 2rem 3rem; padding-block: clamp(2.5rem, 4vw, 3.5rem) 2rem; }
   .nombre { margin: 0.8rem 0 0.4rem; color: var(--color-tenue); }
   h2 { margin-bottom: 0.4rem; font-weight: 600; }

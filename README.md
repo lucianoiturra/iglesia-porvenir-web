@@ -81,7 +81,7 @@ Colocar en `public/images/renders/`. Los nombres de archivo se referencian en `s
 /
 ├── public/
 │   ├── favicon.svg             # Favicon del sitio web (logo negro)
-│   ├── vitral-pagina.svg, vitral-pie.svg  # Vitrales de las portadas y del pie
+│   ├── olas-pagina.svg, olas-pie.svg  # Olas de las portadas y del pie
 │   ├── logo-blanco.svg         # Logo usado en la barra de navegación (header)
 │   └── images/
 │       ├── renders/            # Imágenes 3D del proyecto arquitectónico final
@@ -100,7 +100,7 @@ Colocar en `public/images/renders/`. Los nombres de archivo se referencian en `s
 │   │   │   ├── PresupuestoSection.astro
 │   │   │   ├── ProximasSection.astro
 │   │   │   └── SemanaSection.astro  # La portada del inicio
-│   │   ├── Avance.astro        # Lo recaudado, en veinte vidrios
+│   │   ├── Avance.astro        # Lo recaudado, en veinte piezas
 │   │   ├── CampoCorreo.astro
 │   │   ├── Encabezado.astro    # Portada de las páginas interiores
 │   │   ├── FilaActividad.astro
@@ -149,10 +149,10 @@ Colocar en `public/images/renders/`. Los nombres de archivo se referencian en `s
 ## Notas
 
 - El diseño usa la fuente **Prompt** (Google Fonts) con fallback a Calibri.
-- El diseño sale de los vitrales del templo: olas azules y un rayo de luz angosto. El vitral va solo en las portadas y sobre el pie, con la información como protagonista: no se repite en recuadros, fondos ni fotos. En el inicio, los vidrios se encienden de a uno cuando el vitral está a la vista.
-- Para que no sea todo recto: orillas onduladas entre secciones (`Orilla.astro`), esquinas de 12 px (`--radio`) y una veta apenas visible en los bloques azules (`.veta`). Nada más que eso. La portada no lleva fotos. El amarillo solo va en ese rayo y en un vidrio de la barra de avance, nunca en fondos ni botones.
+- El diseño son siete olas cruzadas por siete días: la semana va de la noche a la luz y el séptimo, el sábado, se ilumina. Los colores vienen de los vitrales del templo, pero no debe parecer un vitral: sin contornos negros, pedazos irregulares ni textura de vidrio. Las olas van solo en las portadas y sobre el pie, con la información como protagonista. En el inicio, los días se encienden de a uno cuando las olas están a la vista; el celular tiene su propio dibujo, para que quepan los siete.
+- Para que no sea todo recto: orillas onduladas entre secciones (`Orilla.astro`), esquinas de 12 px (`--radio`) y una veta apenas visible en los bloques azules (`.veta`). Nada más que eso. La portada no lleva fotos. El amarillo solo va en el filo con que empieza el sábado y en una pieza de la barra de avance, nunca en fondos ni botones.
 - Las páginas interiores comparten un eje (`.eje`): el título a la izquierda y la información a la derecha, en la misma línea. En el inicio cada sección tiene su propio orden, para no dejar columnas vacías.
-- Los colores están en `src/styles/global.css` (`@theme`): azul `#10154F` (botones y bloques; el azul vivo queda solo en el vitral), amarillo `#F8E71C`, noche `#080B30`, papel `#F3F5FC`.
-- Los tres vitrales se dibujan con `python scripts/vitral.py` (necesita `shapely`); no se editan a mano.
+- Los colores están en `src/styles/global.css` (`@theme`): azul `#10154F` (botones y bloques; el azul vivo queda solo en las olas), amarillo `#F8E71C`, noche `#080B30`, papel `#F3F5FC`.
+- Las cuatro olas se dibujan con `python scripts/olas.py` (necesita `shapely`); no se editan a mano.
 - La meta de donación y el monto recaudado se actualizan manualmente en `PROYECTO` dentro de `salas.ts`.
 - Los datos bancarios actuales: BCI · Cta 35418532 · RUT 65.002.737-K · Iglesia de Porvenir.

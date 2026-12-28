@@ -85,12 +85,14 @@ test('el inicio trata de la semana, no de la obra', () => {
   assert.doesNotMatch(html['/'], /N° de cuenta|id="(salas|donar|presupuesto|problema)"/);
 });
 
-test('la portada muestra la semana junto al título, y los vidrios se encienden de a uno', () => {
+test('la portada muestra la semana junto al título, y los siete días se encienden de a uno', () => {
   for (const t of [html['/'], vacio['/']]) {
     const portada = t.slice(t.indexOf('class="portada'), t.indexOf('id="primera-title"'));
     assert.match(portada, /<h1/);
     assert.match(portada, /Maranata Adoración/);
-    assert.ok((portada.match(/--d:\s*[\d.]+s/g)?.length ?? 0) > 30, 'cada vidrio trae su turno');
+    // Un dibujo para el computador y otro para el celular, cada uno con sus siete días.
+    assert.deepEqual([...portada.matchAll(/data-dia="(\d)"/g)].map((m) => +m[1]), [1, 2, 3, 4, 5, 6, 7, 1, 2, 3, 4, 5, 6, 7]);
+    assert.doesNotMatch(portada, /feTurbulence|#070a2a/i, 'sin plomo ni textura de vidrio');
     assert.match(t, /@keyframes encender/);
     assert.match(t, /prefers-reduced-motion:\s*no-preference/);
   }
