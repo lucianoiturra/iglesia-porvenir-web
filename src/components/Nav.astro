@@ -1,6 +1,4 @@
 ---
-const pathname = Astro.url.pathname;
-
 const navLinks = [
   { label: 'Inicio', href: '/' },
   { label: 'Actividades', href: '/actividades' },
@@ -9,114 +7,63 @@ const navLinks = [
   { label: 'Nuevas Generaciones', href: '/proyecto' },
   { label: 'Contacto', href: '/contacto' },
 ];
-const aqui = pathname.replace(/\/$/, '') || '/';
+const aqui = Astro.url.pathname.replace(/\/$/, '') || '/';
 // La página de una actividad también es parte de Actividades.
 const actual = (href: string) => (aqui === href ? 'page' : href !== '/' && aqui.startsWith(href + '/') ? 'true' : undefined);
 ---
 
-<nav
-  id="navbar"
-  class="fixed top-0 left-0 right-0 z-50 bg-[#0D1F2D] border-b border-white/[0.07] transition-shadow duration-300"
-  role="banner"
-  aria-label="Navegación principal"
->
-  <div class="max-w-[1180px] mx-auto px-6 h-16 flex items-center justify-between">
-    <!-- Brand -->
-    <a
-      href="/"
-      class="flex items-center gap-3 no-underline group"
-      aria-label="Iglesia Adventista Porvenir - inicio"
-    >
-      <img src="/logo-blanco.svg" alt="Logo Iglesia Adventista" class="h-11 w-auto opacity-90 group-hover:opacity-100 transition-opacity" />
-      <span
-        class="text-sm font-medium text-white/85 leading-snug hidden sm:block group-hover:text-white transition-colors"
-      >
-        Iglesia Adventista<br />Porvenir
-      </span>
+<nav id="navbar" aria-label="Navegación principal">
+  <div class="ancho barra">
+    <a href="/" class="marca" aria-label="Iglesia Adventista Porvenir, inicio">
+      <img src="/favicon.svg" alt="" width="40" height="40" />
+      <span>Iglesia Adventista<br />Porvenir</span>
     </a>
-
-    <!-- Desktop nav links -->
-    <nav aria-label="Menú principal" class="hidden lg:flex items-center gap-1">
-      {navLinks.map((link) => (
-        <a
-          href={link.href}
-          class:list={[
-            'px-4 py-2 rounded-md text-sm font-medium transition-colors',
-            'text-white/75 hover:text-white hover:bg-white/10',
-            actual(link.href) && 'text-white bg-white/10',
-          ]}
-          aria-current={actual(link.href)}
-        >
-          {link.label}
-        </a>
-      ))}
-    </nav>
-
-    <!-- Actions -->
-    <div class="flex items-center gap-3">
-      <!-- Mobile hamburger -->
-      <button
-        id="ham-btn"
-        class="lg:hidden flex flex-col gap-1.5 p-2 rounded-md hover:bg-white/10 transition-colors"
-        aria-label="Abrir menú"
-        aria-expanded="false"
-        aria-controls="mob-menu"
-      >
-        <span class="block w-5 h-0.5 bg-white transition-transform duration-200"></span>
-        <span class="block w-5 h-0.5 bg-white transition-opacity duration-200"></span>
-        <span class="block w-5 h-0.5 bg-white transition-transform duration-200"></span>
-      </button>
-    </div>
-  </div>
-
-  <!-- Mobile menu -->
-  <div
-    id="mob-menu"
-    class="lg:hidden hidden bg-[#0D1F2D] border-t border-white/10"
-    role="navigation"
-    aria-label="Menú móvil"
-  >
-    <ul class="flex flex-col py-3 px-4">
-      {navLinks.map((link) => (
-        <li>
-          <a
-            href={link.href}
-            aria-current={actual(link.href)}
-            class="block px-3 py-3 text-white/80 hover:text-white hover:bg-white/10 rounded-md transition-colors"
-          >
-            {link.label}
-          </a>
-        </li>
-      ))}
+    <button id="ham-btn" aria-expanded="false" aria-controls="menu"><span class="sr-only">Menú</span><i></i><i></i></button>
+    <ul id="menu">
+      {navLinks.map((l) => <li><a href={l.href} aria-current={actual(l.href)}>{l.label}</a></li>)}
     </ul>
   </div>
 </nav>
 
 <script>
-  const btn = document.getElementById('ham-btn');
-  const menu = document.getElementById('mob-menu');
-  const spans = btn?.querySelectorAll('span');
-
-  btn?.addEventListener('click', () => {
-    const isOpen = menu?.classList.toggle('hidden') === false;
-    btn.setAttribute('aria-expanded', String(isOpen));
-    if (spans) {
-      spans[0].style.transform = isOpen ? 'rotate(45deg) translateY(8px)' : '';
-      spans[1].style.opacity = isOpen ? '0' : '1';
-      spans[2].style.transform = isOpen ? 'rotate(-45deg) translateY(-8px)' : '';
-    }
-  });
-
-  // Close on link click
-  menu?.querySelectorAll('a').forEach((a) => {
-    a.addEventListener('click', () => {
-      menu.classList.add('hidden');
-      btn?.setAttribute('aria-expanded', 'false');
-      if (spans) {
-        spans[0].style.transform = '';
-        spans[1].style.opacity = '1';
-        spans[2].style.transform = '';
-      }
-    });
-  });
+  const boton = document.getElementById('ham-btn')!;
+  const nav = document.getElementById('navbar')!;
+  const abrir = (si: boolean) => {
+    boton.setAttribute('aria-expanded', String(si));
+    nav.classList.toggle('abierto', si);
+    document.body.style.overflow = si ? 'hidden' : '';
+    // Con el menú abierto, el teclado no se va a lo que quedó tapado.
+    document.querySelectorAll<HTMLElement>('#main, footer').forEach((e) => { e.inert = si; });
+  };
+  boton.addEventListener('click', () => abrir(boton.getAttribute('aria-expanded') !== 'true'));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav.classList.contains('abierto')) { abrir(false); boton.focus(); } });
+  document.querySelectorAll('#menu a').forEach((a) => a.addEventListener('click', () => abrir(false)));
+  matchMedia('(min-width: 1024px)').addEventListener('change', () => abrir(false));
 </script>
+
+<style>
+  nav { position: sticky; top: 0; z-index: 40; background: var(--color-papel); }
+  .barra { display: flex; align-items: center; justify-content: space-between; height: 76px; }
+  .marca { min-height: 48px; display: flex; align-items: center; gap: 0.75rem; font-size: 0.9rem; font-weight: 500; line-height: 1.25; }
+  .marca img { width: 40px; height: 40px; }
+  ul { display: flex; gap: clamp(1.1rem, 2.1vw, 2rem); }
+  ul a { display: block; padding: 0.6rem 0; font-size: 0.95rem; font-weight: 500; background: linear-gradient(var(--color-azul), var(--color-azul)) 0 calc(100% - 0.45rem) / 0 2px no-repeat; transition: background-size 0.3s; }
+  ul a:hover, ul a[aria-current] { background-size: 100% 2px; }
+  ul a[aria-current] { color: var(--color-azul); }
+  button { display: none; }
+
+  @media (max-width: 1023px) {
+    .barra { height: 64px; }
+    button { position: relative; display: block; width: 48px; height: 48px; margin-right: -10px; }
+    i { position: absolute; left: 10px; width: 28px; height: 2.5px; background: var(--color-tinta); transition: transform 0.25s; }
+    i:first-of-type { top: 18px; }
+    i:last-of-type { top: 27px; }
+    .abierto i:first-of-type { transform: translateY(4.5px) rotate(45deg); }
+    .abierto i:last-of-type { transform: translateY(-4.5px) rotate(-45deg); }
+    ul { display: none; position: absolute; inset: 64px 0 auto; height: calc(100dvh - 64px); overflow-y: auto; flex-direction: column; gap: 0; padding: 1.25rem 1.25rem 2rem; background: var(--color-papel); }
+    .abierto ul { display: flex; }
+    ul li { border-bottom: 1px solid var(--color-linea); }
+    ul a { padding: 0.95rem 0; font-size: 1.6rem; font-weight: 600; letter-spacing: -0.02em; background: none; }
+  }
+  @media (min-width: 641px) and (max-width: 1023px) { ul { padding-inline: 2rem; } }
+</style>

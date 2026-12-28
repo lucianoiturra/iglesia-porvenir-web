@@ -8,7 +8,7 @@
 
 El inicio muestra la semana de la iglesia, con el sábado destacado. La página `/proyecto` reúne el proyecto de renovación de una bodega abandonada en 7 salas dedicadas para personas de 0 a 25 años. Incluye visualización de renders arquitectónicos, planos interactivos por planta, galería filtrable con lightbox, desglose de presupuesto y pasos para donar. Integra también transmisiones en vivo vía YouTube.
 
-Meta de recaudación: **CLP 49.365.960** · Recaudado a la fecha: CLP 12.000.000 (24 %)
+Meta de recaudación: **CLP 49.365.960** · Recaudado a la fecha: CLP 24.000.000 (49 %)
 
 ---
 
@@ -32,8 +32,11 @@ Usuario → Astro page (SSR/SSG)
              └── React components (client:load)
                   ├── RoomCards     → modales de sala
                   ├── FloorPlan     → planos SVG interactivos
-                  └── ImageGallery  → galería con lightbox
+                  ├── ImageGallery  → cuatro imágenes, y las 16 con filtros y lightbox al pedirlas
+                  └── Comparador    → la sala de hoy y la del proyecto, con una línea que se mueve
 ```
+
+`Comparador` está adaptado de «Compare Slider», de Dice UI (licencia MIT), y los botones para copiar cada dato del banco siguen la idea de «Copy Button»; ambos se encontraron en [21st.dev](https://21st.dev).
 
 Los datos del proyecto (salas, presupuesto, banco) están centralizados en `src/data/salas.ts`.
 
@@ -50,8 +53,8 @@ npm run dev
 ### Actualizar datos del proyecto
 
 Editar `src/data/salas.ts`:
-- `SALAS` — array con las 7 salas (nombre, capacidad, área, piso, color, descripción)
-- `PROYECTO` — meta, monto recaudado y desglose de costos
+- `SALAS` — array con las 7 salas (nombre, capacidad, área, piso, descripción)
+- `PROYECTO` — meta, monto recaudado y desglose de costos (una prueba revisa que los costos sumen la meta)
 - `BANCO` — datos bancarios para donaciones
 
 ### Agregar imágenes
@@ -78,6 +81,7 @@ Colocar en `public/images/renders/`. Los nombres de archivo se referencian en `s
 /
 ├── public/
 │   ├── favicon.svg             # Favicon del sitio web (logo negro)
+│   ├── vitral-pagina.svg, vitral-pie.svg  # Vitrales de las portadas y del pie
 │   ├── logo-blanco.svg         # Logo usado en la barra de navegación (header)
 │   └── images/
 │       ├── renders/            # Imágenes 3D del proyecto arquitectónico final
@@ -93,17 +97,24 @@ Colocar en `public/images/renders/`. Los nombres de archivo se referencian en `s
 │   ├── components/             # Componentes de UI reusables
 │   │   ├── sections/           # Secciones modulares de la página principal
 │   │   │   ├── DonarSection.astro
-│   │   │   ├── HeroSection.astro
-│   │   │   ├── HistoriaSection.astro
-│   │   │   └── PresupuestoSection.astro
+│   │   │   ├── PresupuestoSection.astro
+│   │   │   ├── ProximasSection.astro
+│   │   │   └── SemanaSection.astro  # La portada del inicio
+│   │   ├── Avance.astro        # Lo recaudado, en veinte vidrios
+│   │   ├── CampoCorreo.astro
+│   │   ├── Encabezado.astro    # Portada de las páginas interiores
+│   │   ├── FilaActividad.astro
 │   │   ├── FloorPlan.tsx       # Planos SVG interactivos (React)
 │   │   ├── Footer.astro        # Pie de página global
 │   │   ├── ImageGallery.tsx    # Galería con filtros y Lightbox (React)
 │   │   ├── Nav.astro           # Barra de navegación principal
+│   │   ├── Orilla.astro        # Orilla ondulada con que empieza una sección
+│   │   ├── VideoAlTocar.astro  # YouTube se carga recién al tocarlo
 │   │   ├── RoomCards.tsx       # Tarjetas de salas y modal (React)
 │   │   └── YouTubeEmbed.astro  # Componente para embeber streams
 │   │
 │   ├── data/
+│   │   ├── iglesia.ts          # Mapa y redes sociales
 │   │   └── salas.ts            # Datos centralizados: salas, presupuesto y banco
 │   │
 │   ├── layouts/
@@ -138,6 +149,10 @@ Colocar en `public/images/renders/`. Los nombres de archivo se referencian en `s
 ## Notas
 
 - El diseño usa la fuente **Prompt** (Google Fonts) con fallback a Calibri.
-- El color institucional primario es `#003366` (azul marino).
+- El diseño sale de los vitrales del templo: olas azules y un rayo de luz angosto. El vitral va solo en las portadas y sobre el pie, con la información como protagonista: no se repite en recuadros, fondos ni fotos. En el inicio, los vidrios se encienden de a uno cuando el vitral está a la vista.
+- Para que no sea todo recto: orillas onduladas entre secciones (`Orilla.astro`), esquinas de 12 px (`--radio`) y una veta apenas visible en los bloques azules (`.veta`). Nada más que eso. La portada no lleva fotos. El amarillo solo va en ese rayo y en un vidrio de la barra de avance, nunca en fondos ni botones.
+- Las páginas interiores comparten un eje (`.eje`): el título a la izquierda y la información a la derecha, en la misma línea. En el inicio cada sección tiene su propio orden, para no dejar columnas vacías.
+- Los colores están en `src/styles/global.css` (`@theme`): azul `#10154F` (botones y bloques; el azul vivo queda solo en el vitral), amarillo `#F8E71C`, noche `#080B30`, papel `#F3F5FC`.
+- Los tres vitrales se dibujan con `python scripts/vitral.py` (necesita `shapely`); no se editan a mano.
 - La meta de donación y el monto recaudado se actualizan manualmente en `PROYECTO` dentro de `salas.ts`.
 - Los datos bancarios actuales: BCI · Cta 35418532 · RUT 65.002.737-K · Iglesia de Porvenir.

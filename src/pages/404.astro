@@ -1,0 +1,19 @@
+---
+import Layout from '@/layouts/Layout.astro';
+---
+<Layout title="Página no encontrada, Iglesia Adventista Porvenir" buscable={false}>
+  <section class="ancho aviso">
+    <h1 class="t1">No encontramos esta página</h1>
+    <p class="bajada">Puede que el enlace esté incompleto o que la página ya no exista.</p>
+    <div class="botones">
+      <a href="/actividades" class="boton">Ver actividades</a>
+      <a href="/" class="boton linea">Ir al inicio</a>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .aviso { padding-block: clamp(2.5rem, 7vw, 6.5rem) clamp(4rem, 9vw, 8rem); }
+  .bajada { margin-block: 1.2rem 1.8rem; }
+  .botones { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+</style>

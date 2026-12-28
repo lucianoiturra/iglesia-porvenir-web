@@ -3,9 +3,9 @@ import Layout from '@/layouts/Layout.astro';
 const INSTAGRAM = 'https://www.instagram.com/iasdporvenir.amch';
 ---
 <Layout title="Cómo cuidamos tu correo, Iglesia Adventista Porvenir" description="Qué guardamos cuando dejas tu correo en la web de la Iglesia Adventista Porvenir, para qué lo usamos y cómo pedir que lo borremos.">
-  <article class="section bg-white">
-    <div class="max-w-[680px] mx-auto">
-      <h1 class="text-4xl sm:text-5xl font-bold leading-tight tracking-tight text-[#003366]">Cómo cuidamos tu correo</h1>
+  <article class="ancho">
+    <div>
+      <h1 class="t1">Cómo cuidamos tu correo</h1>
 
       <h2>Qué guardamos</h2>
       <p>Tu correo, la fecha en que lo dejaste y que llegó desde esta web. Nada más: no te pedimos tu nombre ni tu teléfono.</p>
@@ -24,8 +24,9 @@ const INSTAGRAM = 'https://www.instagram.com/iasdporvenir.amch';
 </Layout>
 
 <style>
-  h2 { margin: 2.25rem 0 0.5rem; font-size: 1.35rem; line-height: 1.3; font-weight: 600; color: #003366; }
-  p { line-height: 1.7; }
+  article { padding-block: clamp(2rem, 5vw, 4.5rem) clamp(4rem, 8vw, 7.5rem); }
+  h2 { margin: 2.75rem 0 0.6rem; font-size: 1.45rem; line-height: 1.25; font-weight: 600; letter-spacing: -0.015em; }
+  p { max-width: 58ch; line-height: 1.7; color: #333B68; }
   p + p { margin-top: 0.8rem; }
-  p a { color: #1567AA; text-decoration: underline; text-underline-offset: 3px; }
+  p a { color: var(--color-azul); text-decoration: underline; text-underline-offset: 3px; }
 </style>

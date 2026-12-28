@@ -192,6 +192,11 @@ export const PROYECTO = {
       desc: 'Limpieza de obra, retiro de materiales y otros costos de cierre de proyecto.',
       monto: 350000,
     },
+    {
+      titulo: 'IVA',
+      desc: 'El 19 % de todo lo anterior.',
+      monto: 7881960,
+    },
   ],
   avances: [] as { fecha: string; titulo: string; desc: string; fotos: string[] }[],
 };
@@ -205,3 +210,6 @@ export const BANCO = {
   correo: 'tesoreriaporvenir@hotmail.com',
   asunto: 'Proyecto Nuevas Generaciones Porvenir',
 };
+
+export const pesos = (n: number) => `$${new Intl.NumberFormat('es-CL').format(n)}`;
+export const AVANCE = Math.min(100, Math.round((PROYECTO.montoRecaudado / PROYECTO.metaTotal) * 100));

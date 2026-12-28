@@ -44,14 +44,18 @@ if (Astro.request.method === 'POST' && llave) {
 ---
 <Layout title={listo ? 'Listo, Iglesia Adventista Porvenir' : 'Recibir actividades, Iglesia Adventista Porvenir'} buscable={false}>
   {listo || !llave ? (
-    <section class="section bg-white">
-      <div class="max-w-[1132px] mx-auto">
-        <h1 class="text-3xl sm:text-4xl font-bold leading-tight text-[#003366]">{listo ? 'Listo, recibimos tu correo' : 'Por ahora no estamos recibiendo correos'}</h1>
-        <p class="mt-4 mb-7 leading-relaxed max-w-[56ch]">
-          {listo ? 'Cuando empecemos a enviar las actividades, primero te escribiremos para que lo confirmes. Si no confirmas, no te escribiremos más.' : 'Las actividades están siempre en esta web.'}
-        </p>
-        <a href="/actividades" class="inline-block bg-[#1567AA] hover:bg-[#003366] text-white font-semibold px-6 py-3 rounded-lg transition-colors">Ver actividades</a>
-      </div>
+    <section class="ancho listo">
+      <h1 class="t1">{listo ? 'Listo, recibimos tu correo' : 'Por ahora no estamos recibiendo correos'}</h1>
+      <p class="bajada">
+        {listo ? 'Cuando empecemos a enviar las actividades, primero te escribiremos para que lo confirmes. Si no confirmas, no te escribiremos más.' : 'Las actividades están siempre en esta web.'}
+      </p>
+      <a href="/actividades" class="boton">Ver actividades</a>
     </section>
   ) : <CampoCorreo sola valor={valor} error={error} />}
 </Layout>
+
+<style>
+  .listo { padding-block: clamp(2.5rem, 7vw, 6.5rem) clamp(4rem, 9vw, 8rem); }
+  h1 { max-width: 16em; }
+  .bajada { margin-block: 1.2rem 1.8rem; }
+</style>

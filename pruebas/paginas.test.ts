@@ -69,11 +69,43 @@ test('todo el proyecto está en /proyecto', () => {
   assert.match(html['/proyecto'], /N° de cuenta/);
 });
 
+test('Nuevas Generaciones: comparar hoy con el proyecto, galería corta y copiar cada dato', () => {
+  const t = html['/proyecto'];
+  assert.match(t, /role="slider"[^>]*aria-label="[^"]*hoy[^"]*"/);
+  assert.match(t, /Ver las 16 imágenes/);
+  const galeria = t.slice(t.indexOf('id="galeria"'), t.indexOf('id="presupuesto"'));
+  assert.equal(galeria.match(/<img /g)?.length, 4);
+  for (const dato of ['Titular', 'RUT', 'Banco', 'N° de cuenta']) assert.match(t, new RegExp(`aria-label="Copiar ${dato}"`), dato);
+});
+
 test('el inicio trata de la semana, no de la obra', () => {
   assert.match(html['/'], /<h1[^>]*>\s*Te esperamos (hoy|este sábado) en Porvenir/);
   assert.match(html['/'], /Maranata Adoración/);
   assert.match(html['/'], /href="\/proyecto"/);
   assert.doesNotMatch(html['/'], /N° de cuenta|id="(salas|donar|presupuesto|problema)"/);
+});
+
+test('la portada muestra la semana junto al título, y los vidrios se encienden de a uno', () => {
+  for (const t of [html['/'], vacio['/']]) {
+    const portada = t.slice(t.indexOf('class="portada'), t.indexOf('id="primera-title"'));
+    assert.match(portada, /<h1/);
+    assert.match(portada, /Maranata Adoración/);
+    assert.ok((portada.match(/--d:\s*[\d.]+s/g)?.length ?? 0) > 30, 'cada vidrio trae su turno');
+    assert.match(t, /@keyframes encender/);
+    assert.match(t, /prefers-reduced-motion:\s*no-preference/);
+  }
+});
+
+test('el inicio no carga YouTube hasta que alguien toca el video', () => {
+  assert.doesNotMatch(html['/'], /<iframe/);
+  assert.match(html['/'], /<a[^>]*href="https:\/\/www\.youtube\.com\/[^"]*"[^>]*data-video="https:\/\/www\.youtube-nocookie\.com\/embed[^"]*"/);
+});
+
+test('la primera visita encuentra respuestas, con las horas del horario', () => {
+  const t = html['/'].slice(html['/'].indexOf('id="primera-title"'), html['/'].indexOf('id="proyecto-title"'));
+  for (const p of ['¿Tengo que avisar?', '¿Puedo ir con niños?', '¿A qué hora termina?', '¿Cómo llego?']) assert.ok(t.includes(p), p);
+  assert.match(t, /Escuela Sabática a las(\s|&nbsp;)09:30/);
+  assert.match(t, /termina a las(\s|&nbsp;)12:30/);
 });
 
 test('/galeria lleva a la galería dentro del proyecto', async () => {
@@ -84,6 +116,15 @@ test('/galeria lleva a la galería dentro del proyecto', async () => {
 
 test('los enlaces antiguos del inicio saben a dónde ir', () => {
   for (const id of PROYECTO.filter((x) => x !== 'galeria')) assert.match(html['/'], new RegExp(`'#${id}'|"#${id}"`), id);
+});
+
+test('un enlace que no existe responde en español y ofrece por dónde seguir', async () => {
+  const r = await fetch(`${BASE}/no-existe`);
+  assert.equal(r.status, 404);
+  const t = await r.text();
+  assert.match(t, /No encontramos esta página/);
+  assert.match(t, /id="navbar"/);
+  assert.match(t, /<main[\s\S]*href="\/actividades"[\s\S]*<\/main>/);
 });
 
 test('ningún enlace interno queda roto', async () => {
@@ -218,7 +259,7 @@ test('un correo se guarda cifrado; la app lo recoge y lo borra', async () => {
   assert.equal(cuerpo(igual), cuerpo(texto), 'responde lo mismo si ya estaba');
   const enDisco = await guardados();
   assert.equal(enDisco.length, 2);
-  assert.ok(!enDisco.some((d) => /ana|ejemplo/i.test(d)));
+  assert.ok(!enDisco.some((d) => /ana@|ejemplo/i.test(d)));
 
   assert.equal((await fetch(BASE + '/api/correos/recoger', { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } })).status, 401);
   const { correos } = await (await enviar('POST', '/api/correos/recoger', '{}')).json();

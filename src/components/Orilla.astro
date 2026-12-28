@@ -1,0 +1,11 @@
+---
+/** La orilla ondulada con que empieza una sección. Va dentro de ella y sube sobre la anterior. */
+interface Props { color: string; ola?: 'a' | 'b' }
+const { color, ola = 'a' } = Astro.props;
+const curva = { a: 'M0 46C230 8 470 6 760 38S1240 78 1440 40', b: 'M0 30C260 74 520 72 800 40S1250 6 1440 34' }[ola];
+---
+<svg viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path fill={color} d={`${curva}V81H0Z`} /></svg>
+
+<style>
+  svg { position: absolute; left: 0; bottom: calc(100% - 1px); width: 100%; height: clamp(26px, 4.2vw, 70px); pointer-events: none; }
+</style>

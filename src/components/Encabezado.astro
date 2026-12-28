@@ -1,0 +1,22 @@
+---
+/** Portada de las páginas interiores: el título sobre lo claro y una franja fina de vitral por debajo. */
+interface Props { titulo: string }
+---
+<header class="encabezado">
+  <div class="ancho">
+    <h1 class="t1">{Astro.props.titulo}</h1>
+    <div class="texto"><slot /></div>
+  </div>
+  <img src="/vitral-pagina.svg" alt="" />
+</header>
+
+<style>
+  .ancho { padding-block: clamp(1.75rem, 3.6vw, 3.75rem) clamp(1rem, 1.6vw, 1.75rem); }
+  h1 { max-width: 16em; }
+  img { display: block; width: 100%; height: clamp(60px, 6.67vw, 140px); }
+  .texto { margin-top: 1rem; }
+  .texto :global(.bajada) { max-width: 52ch; text-wrap: pretty; }
+  .texto :global(.boton) { margin-top: 1.4rem; }
+  .texto :global(.botones) { margin-top: 1.4rem; }
+  .texto :global(.botones .boton) { margin-top: 0; }
+</style>

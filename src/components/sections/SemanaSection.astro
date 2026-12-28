@@ -1,78 +1,116 @@
 ---
 import { HORARIOS } from '@/data/horarios';
+import { MAPA } from '@/data/iglesia';
 import type { Actividad } from '@/lib/actividades';
 import { semana } from '@/lib/semana';
+import vitral from '@/assets/vitral.svg?raw';
 
 interface Props { actividades: Actividad[]; ahora: Date }
 const { actividades, ahora } = Astro.props;
 const { esHoySabado, dias } = semana(ahora, HORARIOS, actividades);
 const sabado = dias[6];
+const otros = dias.slice(0, 6).filter((d) => !d.pasado).flatMap((d) => d.eventos.map((e) => ({ ...e, d })));
+// «Todo el día» y «Continúa» no caben al tamaño de una hora.
+const esHora = (h: string) => /^\d/.test(h);
 ---
 <section class="portada" aria-labelledby="portada-title">
-  <div class="max-w-[1132px] mx-auto">
-    <h1 id="portada-title">Te esperamos {esHoySabado ? 'hoy' : 'este sábado'} en Porvenir</h1>
-    <p class="bajada">Somos la Iglesia Adventista de Porvenir 54, en Santiago. Todo lo que ves aquí es abierto: puedes llegar sin inscribirte.</p>
-
-    <ol class="semana">
-      {dias.slice(0, 6).map((d) => (
-        <li class:list={['dia', { con: d.eventos.length > 0, pasado: d.pasado }]} aria-current={d.esHoy ? 'date' : undefined}>
-          <time class="cuando" datetime={d.fecha}><span>{d.nombre}</span> <b>{d.numero}</b></time>
-          {d.eventos.map((e) => (
-            <p class="evento">
-              <span>{e.cancelada ? 'Cancelada' : e.hora}</span> {e.href ? <a href={e.href} class:list={{ cancelada: e.cancelada }}>{e.titulo}</a> : e.titulo}
-            </p>
-          ))}
-        </li>
-      ))}
-      <li class="sabado" aria-current={sabado.esHoy ? 'date' : undefined}>
-        <h2><time datetime={sabado.fecha}>{sabado.titulo}</time></h2>
+  <div class="vidrio" set:html={vitral} />
+  <div class="ancho">
+    <div class="texto">
+      <h1 id="portada-title">Te esperamos {esHoySabado ? 'hoy' : 'este sábado'} en Porvenir</h1>
+      <p>Somos la Iglesia Adventista de Porvenir&nbsp;54, en&nbsp;Santiago.</p>
+      <div class="botones">
+        <a href={MAPA} target="_blank" rel="noopener noreferrer" class="boton">Cómo llegar</a>
+        <a href="/transmisiones" class="boton linea">Ver en vivo</a>
+      </div>
+    </div>
+    <div class="semana">
+      <div class="sabado noche veta">
+        <h2 class="t2"><time datetime={sabado.fecha}>{sabado.titulo}</time></h2>
         <ul>
           {sabado.eventos.map((e) => (
             <li>
-              <span class="hora">{e.hora}</span>
+              <span class:list={['hora', { palabra: !esHora(e.hora) }]}>{e.hora}</span>
               <div>
                 <strong>{e.href ? <a href={e.href} class:list={{ cancelada: e.cancelada }}>{e.titulo}</a> : e.titulo}</strong>
-                {e.cancelada ? <small class="aviso">Cancelada</small> : e.detalle && <small>{e.detalle}</small>}
+                {e.cancelada ? <small>Cancelada</small> : e.detalle && <small>{e.detalle}</small>}
               </div>
             </li>
           ))}
         </ul>
-      </li>
-    </ol>
+      </div>
+      {otros.length > 0 && (
+        <ul class="otros" aria-label="Antes del sábado">
+          {otros.map((e) => (
+            <li>
+              <time datetime={e.d.fecha}>{e.d.esHoy && 'Hoy, '}{e.d.esHoy ? e.d.nombre.toLowerCase() : e.d.nombre} {e.d.numero}</time>
+              <span class:list={['hora', { palabra: !esHora(e.hora), aviso: e.cancelada }]}>{e.cancelada ? 'Cancelada' : e.hora}</span>
+              <strong>{e.href ? <a href={e.href} class:list={{ cancelada: e.cancelada }}>{e.titulo}</a> : e.titulo}</strong>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   </div>
 </section>
 
+<script>
+  // Los vidrios esperan a que el vitral esté a la vista: en el celular queda más abajo.
+  const vidrio = document.querySelector('.vidrio')!;
+  new IntersectionObserver(([e], o) => {
+    if (e.isIntersecting) { vidrio.classList.add('a-la-vista'); o.disconnect(); }
+  }, { threshold: matchMedia('(max-width: 900px)').matches ? 0.85 : 0.6 }).observe(vidrio);
+</script>
+
 <style>
-  .portada { background: #003366; color: #fff; padding: 4rem 1.5rem 0; }
-  h1 { font-size: clamp(2.2rem, 5.2vw, 4rem); line-height: 1.08; font-weight: 700; letter-spacing: -0.02em; max-width: 15ch; text-wrap: balance; }
-  .bajada { margin-top: 1.1rem; max-width: 52ch; font-size: 1.08rem; line-height: 1.6; color: #d3e0ee; }
-  .semana { display: grid; grid-template-columns: repeat(6, 1fr) 4.4fr; margin-top: 3.25rem; }
-  .dia { min-height: 260px; padding: 1rem 0.75rem; border-top: 1px solid rgb(255 255 255 / 0.28); font-size: 0.88rem; color: #b9cce0; }
-  .dia b { display: block; font-size: 1.5rem; line-height: 1.2; font-weight: 600; color: #fff; }
-  .dia.con { color: #fff; }
-  .dia[aria-current] { border-top: 3px solid #93C5FD; padding-top: calc(1rem - 2px); }
-  .dia.pasado, .dia.pasado b { color: #8fabc7; }
-  .evento { margin-top: 0.65rem; line-height: 1.4; }
-  .evento span { display: block; }
-  .evento, .sabado strong { min-width: 0; overflow-wrap: anywhere; }
-  .portada a { text-decoration: underline; text-decoration-color: rgb(147 197 253 / 0.7); text-underline-offset: 3px; }
-  .portada a:hover { text-decoration-color: currentColor; }
-  .portada a.cancelada { text-decoration: line-through; text-decoration-color: currentColor; }
-  .sabado small.aviso { color: #a32020; font-weight: 600; }
-  .sabado { background: #fff; color: #3d4650; border-radius: 10px 10px 0 0; padding: 1.75rem 2rem 2rem; }
-  .sabado h2 { font-size: 1.7rem; line-height: 1.2; font-weight: 700; color: #003366; margin-bottom: 0.9rem; }
-  .sabado li { display: grid; grid-template-columns: 4.5rem 1fr; gap: 0.9rem; padding: 0.75rem 0; border-top: 1px solid #dbe3ec; }
-  .hora { font-weight: 600; color: #1567AA; font-variant-numeric: tabular-nums; }
-  .sabado strong { display: block; font-weight: 600; line-height: 1.4; color: #003366; }
-  .sabado small { font-size: 0.9rem; color: #5b6672; }
+  .portada { position: relative; isolation: isolate; overflow: clip; }
+  .portada > .ancho { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 5rem); align-items: start; padding-top: clamp(2rem, 5vw, 5rem); }
+  /* El vitral queda detrás; el texto deja libre su alto. */
+  .vidrio { position: absolute; z-index: -1; inset: auto 0 0; height: clamp(200px, 18.5vw, 330px); }
+  .vidrio :global(svg) { display: block; width: 100%; height: 100%; overflow: visible; }
+  .texto { padding-bottom: clamp(205px, 21vw, 360px); }
+  h1 { max-width: 9.5em; font-size: clamp(2.6rem, 6vw, 5.7rem); line-height: 1; font-weight: 600; letter-spacing: -0.045em; text-wrap: balance; }
+  .texto p { max-width: 32ch; margin: 1.6rem 0; font-size: clamp(1.1rem, 1.5vw, 1.35rem); line-height: 1.5; color: var(--color-suave); }
+  .botones { display: flex; flex-wrap: wrap; gap: 0.7rem; }
+
+  .semana { margin-bottom: clamp(5.5rem, 7vw, 8rem); border-radius: var(--radio); overflow: hidden; }
+  .sabado { padding: clamp(1.4rem, 2.7vw, 2.7rem); background-color: var(--color-azul); }
+  .sabado .t2 { font-size: clamp(1.7rem, 2.6vw, 2.4rem); }
+  .sabado li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.2rem; align-items: start; margin-top: 1.4rem; }
+  .sabado li + li { margin-top: 1.1rem; padding-top: 1.1rem; border-top: 1px solid rgb(255 255 255 / 0.25); }
+  .hora { font-weight: 600; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+  .sabado .hora { min-width: 2.6em; font-size: clamp(2.1rem, 3.5vw, 3.3rem); line-height: 0.95; }
+  .sabado .hora.palabra { min-width: 5.5em; font-size: 1.25rem; line-height: 1.3; letter-spacing: -0.01em; }
+  strong { display: block; font-size: 1.15rem; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
+  small { display: block; margin-top: 0.15rem; font-size: 1rem; line-height: 1.45; color: #DCE3FF; }
+
+  .otros { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: #A9CBEA; }
+  .otros li { min-width: 0; padding: 1.3rem clamp(0.95rem, 2.7vw, 2.7rem); background: #D3E8FB; }
+  .otros li:last-child:nth-child(odd) { grid-column: span 2; }
+  .otros time { display: block; font-size: 1rem; }
+  .otros .hora { display: block; margin-bottom: 0.25rem; font-size: 1.9rem; line-height: 1.1; }
+  .otros .hora.palabra { font-size: 1.25rem; line-height: 1.67; letter-spacing: -0.01em; }
+  .hora.aviso { color: var(--color-aviso); }
+  .otros strong { font-size: 1.08rem; }
+  li a { position: relative; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+  li a::after { content: ''; position: absolute; inset: -0.65rem 0; } /* 44 px para el dedo */
+  li a:hover { text-decoration-thickness: 3px; }
+  li a.cancelada { text-decoration: line-through; }
+
+  /* Al abrir, los vidrios se encienden de a uno, siguiendo la luz. */
+  @media (prefers-reduced-motion: no-preference) {
+    .vidrio :global(g path) { animation: encender 0.9s ease-out calc(0.1s + var(--d) * 0.7) backwards; }
+    :global(.js) .vidrio:not(.a-la-vista) :global(g path) { animation-play-state: paused; }
+  }
+  @keyframes encender { from { fill: #131A55; } }
 
   @media (max-width: 900px) {
-    .portada { padding: 2.5rem 1.25rem 1.5rem; }
-    .semana { display: flex; flex-direction: column; margin-top: 2rem; }
-    .sabado { order: -1; border-radius: 10px; padding: 1.4rem; margin-bottom: 0.75rem; }
-    .dia { display: none; }
-    .dia.con { display: grid; grid-template-columns: 6rem 1fr; column-gap: 0.9rem; min-height: 0; padding: 0.9rem 0.25rem; }
-    .cuando { grid-row: 1 / span 9; }
-    .evento { margin: 0; align-self: center; }
+    .portada > .ancho { grid-template-columns: minmax(0, 1fr); gap: 1.8rem; padding-top: 1.75rem; }
+    .texto { padding-bottom: 0; }
+    .texto p { margin: 1rem 0 1.2rem; }
+    .vidrio { height: 330px; }
+    .semana { margin-bottom: 8.5rem; }
+    .sabado li { gap: 0.9rem; }
   }
+  @media (max-width: 560px) { .botones .boton { flex: 1; padding-inline: 0.75rem; } }
 </style>

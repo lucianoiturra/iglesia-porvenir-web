@@ -1,0 +1,29 @@
+---
+/** El reproductor de YouTube se carga recién al tocarlo. Sin JavaScript, abre el canal. */
+interface Props { list: string; href: string; titulo: string }
+const { list, href, titulo } = Astro.props;
+---
+<a class="video veta" href={href} data-video={`https://www.youtube-nocookie.com/embed?listType=playlist&list=${list}&rel=0&autoplay=1`} data-titulo={titulo} aria-label={titulo}>
+  <span><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 4.5l12 7.5-12 7.5z" /></svg></span>
+</a>
+
+<script>
+  document.querySelectorAll<HTMLAnchorElement>('a[data-video]').forEach((a) => a.addEventListener('click', (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    const v = document.createElement('iframe');
+    v.src = a.dataset.video!;
+    v.title = a.dataset.titulo!;
+    v.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+    v.style.cssText = 'display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:var(--radio);background:#000';
+    a.replaceWith(v);
+    v.focus();
+  }));
+</script>
+
+<style>
+  .video { display: grid; place-items: center; aspect-ratio: 16 / 9; border-radius: var(--radio); overflow: hidden; background: linear-gradient(var(--color-azul-claro), var(--color-azul)); }
+  span { display: grid; place-items: center; width: clamp(72px, 7vw, 96px); aspect-ratio: 1; border-radius: 50%; background: #fff; color: var(--color-azul); transition: transform 0.2s; }
+  .video:hover span { transform: scale(1.06); }
+  svg { width: 42%; }
+</style>

@@ -1,15 +1,27 @@
 ---
 import Layout from '@/layouts/Layout.astro';
-import YouTubeEmbed from '@/components/YouTubeEmbed.astro';
+import Orilla from '@/components/Orilla.astro';
+import VideoAlTocar from '@/components/VideoAlTocar.astro';
 import SemanaSection from '@/components/sections/SemanaSection.astro';
 import ProximasSection from '@/components/sections/ProximasSection.astro';
 import CampoCorreo from '@/components/CampoCorreo.astro';
+import Avance from '@/components/Avance.astro';
+import { HORARIOS } from '@/data/horarios';
+import { MAPA } from '@/data/iglesia';
 import { leerActividades } from '@/lib/almacen';
 
 // Se arma al pedirla: la semana cambia sin volver a publicar la web.
 export const prerender = false;
 const { actividades } = await leerActividades(Astro.response);
 const ahora = new Date();
+// Las respuestas para quien viene por primera vez salen de los mismos horarios.
+const ninos = HORARIOS.find((h) => h.titulo.includes('niños'))!;
+const culto = HORARIOS.find((h) => h.dia === 6 && h.enInicio !== false && h.fin)!;
+const fotos = [
+  ['Sala infantes', '4 a 6 años', 'sala para niños de 4 a 6 años'],
+  ['Sala bebes', 'Bebés', 'sala para bebés'],
+  ['Sala jovenes', 'Jóvenes', 'sala para jóvenes'],
+];
 ---
 
 <Layout
@@ -24,28 +36,98 @@ const ahora = new Date();
   </script>
 
   <SemanaSection actividades={actividades} ahora={ahora} />
+
   <ProximasSection actividades={actividades} ahora={ahora} />
-  <CampoCorreo />
 
-  <section id="en-vivo" class="section bg-white" aria-labelledby="yt-title">
-    <div class="max-w-[1132px] mx-auto grid grid-cols-1 lg:grid-cols-[1.25fr_1fr] gap-8 lg:gap-14 items-center">
-      <YouTubeEmbed list="UUVohdxDj7SY23bGss_qLS0w" className="w-full rounded-xl overflow-hidden aspect-video bg-[#0D1F2D]" />
+  <section class="primera noche veta" aria-labelledby="primera-title">
+    <Orilla color="var(--color-azul)" ola="b" />
+    <div class="ancho">
       <div>
-        <h2 id="yt-title" class="text-3xl sm:text-4xl font-bold leading-tight text-balance text-[#003366]">¿No puedes venir? Míralo en vivo</h2>
-        <p class="mt-4 mb-6 leading-relaxed max-w-[52ch]">Transmitimos los cultos por YouTube, y quedan guardados para verlos después.</p>
-        <a href="/transmisiones" class="inline-block bg-[#1567AA] hover:bg-[#003366] text-white font-semibold px-6 py-3 rounded-lg transition-colors">Ver transmisiones</a>
+        <h2 id="primera-title">¿Primera vez? Ven&nbsp;nomás.</h2>
+        <p class="bajada">Llega y siéntate donde quieras.</p>
+        <a href="/nosotros" class="boton">Conoce la iglesia</a>
+      </div>
+      <dl>
+        <div><dt class="t3">¿Tengo que avisar?</dt><dd>No. Tampoco hay que inscribirse.</dd></div>
+        <div><dt class="t3">¿Puedo ir con niños?</dt><dd>Sí. Los niños y jóvenes tienen su propia Escuela Sabática a las&nbsp;{ninos.inicio}.</dd></div>
+        <div><dt class="t3">¿A qué hora termina?</dt><dd>El culto de la mañana termina a las&nbsp;{culto.fin}.</dd></div>
+        <div><dt class="t3">¿Cómo llego?</dt><dd>Estamos en Porvenir&nbsp;54, Santiago. <a href={MAPA} target="_blank" rel="noopener noreferrer" class="enlace">Abrir el mapa</a></dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="obra" aria-labelledby="proyecto-title">
+    <Orilla color="var(--color-papel)" />
+    <div class="ancho">
+      <div class="fotos">
+        {fotos.map(([archivo, edad, alt]) => (
+          <figure>
+            <img src={`/images/renders/full/${archivo}.webp`} srcset={`/images/renders/thumbs/${encodeURI(archivo)}.webp 900w, /images/renders/full/${encodeURI(archivo)}.webp 1920w`} sizes={archivo === fotos[0][0] ? '(max-width: 1023px) 92vw, 50vw' : '(max-width: 1023px) 46vw, 25vw'} alt={`Imagen del proyecto: ${alt}`} loading="lazy" />
+            <figcaption>{edad}</figcaption>
+          </figure>
+        ))}
+      </div>
+      <div class="datos">
+        <h2 id="proyecto-title" class="t2">Estamos construyendo 7&nbsp;salas para niños y&nbsp;jóvenes</h2>
+        <p class="bajada">Hoy enseñamos en espacios prestados que adaptamos cada sábado. Una bodega abandonada se convertirá en salas propias, para edades de 0 a 25&nbsp;años.</p>
+        <Avance />
+        <div class="botones">
+          <a href="/proyecto" class="boton">Ver el proyecto</a>
+          <a href="/proyecto#donar" class="boton linea">Donar</a>
+        </div>
       </div>
     </div>
   </section>
 
-  <section class="px-5 min-[769px]:px-6 pb-14 sm:pb-20" aria-labelledby="proyecto-title">
-    <div class="max-w-[1132px] mx-auto rounded-xl overflow-hidden bg-[#003366] text-white grid grid-cols-1 md:grid-cols-[1fr_300px]">
-      <div class="p-7 sm:p-10">
-        <h2 id="proyecto-title" class="text-2xl font-semibold leading-snug">Estamos construyendo 7 salas para niños y jóvenes</h2>
-        <p class="mt-2 mb-4 text-white/80 leading-relaxed max-w-[56ch]">Conoce el Proyecto Nuevas Generaciones: las salas, los planos, el presupuesto y cómo aportar.</p>
-        <a href="/proyecto" class="font-semibold underline underline-offset-4 hover:text-[#93C5FD] transition-colors">Ver el proyecto</a>
+  <section id="en-vivo" class="vivo noche" aria-labelledby="yt-title">
+    <Orilla color="var(--color-noche)" ola="b" />
+    <div class="ancho">
+      <div>
+        <h2 id="yt-title" class="t2">¿No&nbsp;puedes&nbsp;venir? Míralo&nbsp;en&nbsp;vivo</h2>
+        <p class="bajada">Transmitimos los cultos por YouTube, y quedan guardados para verlos después.</p>
+        <a href="/transmisiones" class="boton">Ver transmisiones</a>
       </div>
-      <img src="/images/renders/thumbs/Imagen 2 - Sala Gteen.webp" alt="Imagen del proyecto: sala para adolescentes" loading="lazy" class="w-full h-full min-h-[190px] max-h-[240px] md:max-h-none object-cover" />
+      <VideoAlTocar list="UUVohdxDj7SY23bGss_qLS0w" href="https://www.youtube.com/@IASDPorvenirAMCH/streams" titulo="Reproducir lo último del canal de YouTube" />
     </div>
   </section>
+
+  <CampoCorreo />
 </Layout>
+
+<style>
+  .primera, .obra, .vivo { position: relative; }
+  .primera > .ancho, .obra > .ancho, .vivo > .ancho { display: grid; gap: 2.5rem clamp(2.5rem, 6vw, 6rem); align-items: center; }
+
+  .primera { padding-block: clamp(2rem, 3vw, 3rem) clamp(6rem, 9.5vw, 9.5rem); background-color: var(--color-azul); }
+  .primera > .ancho { grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); }
+  .primera h2 { font-size: clamp(2.3rem, 4.4vw, 4.1rem); line-height: 1.08; font-weight: 600; letter-spacing: -0.035em; }
+  .primera .bajada, dd { color: #DCE3FF; }
+  .bajada { margin: 1rem 0 1.7rem; }
+  dl { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1.8rem, 3vw, 3rem) clamp(2rem, 3.4vw, 3.6rem); }
+  dd { margin-top: 0.4rem; font-size: 1.08rem; }
+  dd .enlace { color: #fff; white-space: nowrap; }
+
+  .obra { padding-block: clamp(1.8rem, 3vw, 3rem) clamp(6rem, 10vw, 10rem); }
+  .obra > .ancho { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: stretch; }
+  .fotos { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1.7fr 1fr; gap: 10px; min-height: clamp(420px, 45vw, 650px); }
+  figure { position: relative; min-height: 0; border-radius: var(--radio); overflow: hidden; }
+  figure:first-child { grid-column: span 2; }
+  figure img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  figcaption { position: absolute; inset: auto 0 0; padding: 2.4rem 1rem 0.6rem; background: linear-gradient(transparent, rgb(8 11 48 / 0.72)); color: #fff; font-weight: 500; }
+  .obra .datos { display: flex; flex-direction: column; justify-content: space-between; gap: 1.6rem; }
+  .obra .bajada { margin: 0; }
+  .obra :global(.monto b) { font-size: clamp(2.4rem, 4.4vw, 4rem); color: var(--color-azul); }
+  .obra :global(.rayo) { height: 38px; }
+  .botones { display: flex; flex-wrap: wrap; gap: 0.7rem; }
+
+  .vivo { padding-block: clamp(1.8rem, 3vw, 3rem) clamp(4rem, 7vw, 7rem); }
+  .vivo > .ancho { grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); }
+
+  @media (max-width: 1023px) { .primera > .ancho, .obra > .ancho, .vivo > .ancho { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 640px) {
+    dl { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    .fotos { gap: 8px; min-height: 0; grid-template-rows: auto; }
+    figure { aspect-ratio: 1; }
+    figure:first-child { aspect-ratio: 4 / 3; }
+  }
+</style>

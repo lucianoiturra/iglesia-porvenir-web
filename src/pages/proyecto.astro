@@ -1,180 +1,121 @@
 ---
 import Layout from '@/layouts/Layout.astro';
+import Comparador from '@/components/Comparador';
 import RoomCards from '@/components/RoomCards';
 import FloorPlan from '@/components/FloorPlan';
 import ImageGallery from '@/components/ImageGallery';
-import HeroSection from '@/components/sections/HeroSection.astro';
 import PresupuestoSection from '@/components/sections/PresupuestoSection.astro';
 import DonarSection from '@/components/sections/DonarSection.astro';
-import HistoriaSection from '@/components/sections/HistoriaSection.astro';
 
+const razones = [
+  ['Sin espacio propio', 'Usan instalaciones del colegio adyacente, sin certeza de disponibilidad ni ambientación para su formación cristiana.'],
+  ['Sin identidad', 'No tienen un lugar que sientan suyo: sin decoración, sin materiales propios, sin el ambiente que necesitan para crecer en la fe.'],
+  ['Sin continuidad', 'Depender de instalaciones ajenas es un riesgo permanente. Si esa relación cambia, la iglesia perdería el espacio de un día para otro.'],
+];
+const cifras = [['7', 'salas, una para cada edad'], ['+90', 'niños y jóvenes'], ['222 m²', 'construidos'], ['2', 'pisos remodelados']];
 ---
 
 <Layout
-  title="Proyecto Nuevas Generaciones — Iglesia Adventista Porvenir"
+  title="Proyecto Nuevas Generaciones, Iglesia Adventista Porvenir"
   ogImage="/images/renders/full/Imagen 1 - Entrada.webp"
   description="Ayúdanos a transformar una bodega en 7 salas propias para los niños y jóvenes de la Iglesia Adventista Porvenir, Santiago."
 >
-
-  <!-- ═══════════════════════════════════════════
-       HERO
-  ══════════════════════════════════════════ -->
-  <HeroSection />
-
-  <!-- ═══════════════════════════════════════════
-       EL PROBLEMA
-  ══════════════════════════════════════════ -->
-  <section id="problema" class="section bg-white" aria-labelledby="prob-title">
-    <div class="container">
-      <div class="section-header reveal">
-        <span class="eyebrow">Por qué importa</span>
-        <h2 id="prob-title">Los niños de Porvenir necesitan un lugar propio</h2>
-        <p>Hoy, los más de 100 niños y jóvenes de nuestra iglesia no tienen dónde ser ellos mismos. Cada sábado dependen de instalaciones prestadas que no les pertenecen.</p>
+  <header class="portada">
+    <div class="ancho">
+      <h1 class="t1">Una sala para cada niño que crece aquí</h1>
+      <div>
+        <p class="bajada">Proyecto Nuevas Generaciones: ayúdanos a construir 7 salas donde los niños y jóvenes de Porvenir puedan crecer, aprender y vivir su fe.</p>
+        <div class="botones"><a href="#donar" class="boton">Quiero donar</a><a href="#salas" class="boton linea">Ver las salas</a></div>
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {[
-          {
-            icon: `<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>`,
-            titulo: 'Sin espacio propio',
-            desc: 'Los niños utilizan instalaciones del colegio adyacente, sin certeza de disponibilidad ni ambientación para su formación cristiana.',
-            delay: 'reveal-d1',
-          },
-          {
-            icon: `<circle cx="12" cy="8" r="7"/><path d="M8.56 2.75c4.37 6.03 6.02 9.42 8.03 17.72m2.54-15.38c-3.72 4.35-8.94 5.66-16.88 5.85m19.5 1.9c-3.5-.93-6.63-.82-8.94 0-2.58.92-5.01 2.86-7.44 6.32"/>`,
-            titulo: 'Sin identidad',
-            desc: 'Los niños no tienen un lugar que sientan suyo: sin decoración, sin materiales propios, sin el ambiente que necesitan para crecer en la fe.',
-            delay: 'reveal-d2',
-          },
-          {
-            icon: `<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>`,
-            titulo: 'Sin continuidad',
-            desc: 'Depender de instalaciones ajenas es un riesgo permanente. Si esa relación cambia, la iglesia perdería el espacio de un día para otro.',
-            delay: 'reveal-d3',
-          },
-        ].map((card) => (
-          <div class={`reveal ${card.delay} rounded-2xl bg-[#F5F5F5] p-8 flex flex-col gap-4`}>
-            <div class="w-12 h-12 rounded-xl bg-[#003366]/10 flex items-center justify-center">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#003366" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" aria-hidden="true">
-                <Fragment set:html={card.icon} />
-              </svg>
-            </div>
-            <div>
-              <h3 class="text-lg font-bold text-[#003366] mb-2">{card.titulo}</h3>
-              <p class="text-[#6B7280] text-sm leading-relaxed">{card.desc}</p>
-            </div>
-          </div>
-        ))}
+    </div>
+    <img src="/images/renders/full/magnific__enhance__17103.webp" srcset="/images/renders/thumbs/magnific__enhance__17103.webp 900w, /images/renders/full/magnific__enhance__17103.webp 1920w" sizes="(max-width: 565px) 450px, 100vw" fetchpriority="high" alt="Imagen del proyecto: sala para niños de 1 a 3 años" />
+  </header>
+
+  <section id="problema" class="ancho sec problema" aria-labelledby="prob-title">
+    <div>
+      <h2 id="prob-title" class="t2">Los niños de Porvenir necesitan un lugar propio</h2>
+      <div class="comparar">
+        <Comparador
+          client:visible
+          izquierda={{ src: '/images/salas_actuales/04-intermediarios/img3.jpg', rotulo: 'Hoy' }}
+          derecha={{ src: '/images/renders/thumbs/Sala intermediarios.webp', rotulo: 'Así se verá' }}
+          etiqueta="Comparar la sala prestada de hoy con la sala del proyecto"
+        />
       </div>
+      <p class="pie">Intermediarios, de 10 a 12 años: la sala que hoy les prestan y la que estamos construyendo. Mueve la línea para comparar.</p>
+    </div>
+    <dl>{razones.map(([t, d]) => <div class="reveal"><dt class="t3">{t}</dt><dd>{d}</dd></div>)}</dl>
+  </section>
+
+  <section id="vision" class="noche sec" aria-labelledby="vision-title">
+    <div class="ancho">
+      <div class="eje">
+        <h2 id="vision-title" class="t2">Una ex bodega de dos pisos se convierte en su casa</h2>
+        <p class="bajada">Salas para cada grupo de edad, baños modernos, cocina, acceso para personas con movilidad reducida y una escalera nueva y segura. Un espacio permanente, el primero propio para las nuevas generaciones de la Iglesia Porvenir.</p>
+      </div>
+      <dl class="cifras">{cifras.map(([n, t]) => <div><dt>{t}</dt><dd>{n}</dd></div>)}</dl>
     </div>
   </section>
 
-  <!-- ═══════════════════════════════════════════
-       LA VISIÓN
-  ══════════════════════════════════════════ -->
-  <section id="vision" class="section bg-[#003366]" aria-labelledby="vision-title">
-    <div class="container">
-      <div class="section-header section-dark reveal">
-        <span class="eyebrow">La solución</span>
-        <h2 id="vision-title">7 salas diseñadas para ellos</h2>
-        <p>Una ex bodega de dos pisos está siendo transformada en el primer complejo propio para las nuevas generaciones de la Iglesia Porvenir.</p>
+  <section id="salas" class="ancho sec" aria-labelledby="salas-title">
+    <div class="eje cabeza">
+      <h2 id="salas-title" class="t2">Una sala para cada etapa</h2>
+      <p class="bajada">Desde los más pequeñitos hasta los jóvenes adultos. Toca una sala para ver sus detalles.</p>
+    </div>
+    <RoomCards client:load />
+  </section>
+
+  <section id="planos" class="planos sec" aria-labelledby="planos-title">
+    <div class="ancho">
+      <div class="eje cabeza">
+        <h2 id="planos-title" class="t2">Así está distribuido</h2>
+        <p class="bajada">Cambia de piso y toca cualquier recinto del plano para ver qué será.</p>
       </div>
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
-        {[
-          { val: '7', lbl: 'salas para cada edad', delay: 'reveal-d1' },
-          { val: '+90', lbl: 'niños y jóvenes', delay: 'reveal-d2' },
-          { val: '222 m²', lbl: 'superficie construida', delay: 'reveal-d3' },
-          { val: '2', lbl: 'pisos remodelados', delay: 'reveal-d4' },
-        ].map(({ val, lbl, delay }) => (
-          <div class={`reveal ${delay} text-center bg-white/[0.07] border border-white/[0.11] rounded-xl p-6 hover:bg-white/[0.12] transition-colors`} role="listitem">
-            <div class="text-4xl sm:text-5xl font-black text-[#93C5FD] mb-2 leading-none">{val}</div>
-            <div class="text-sm text-white/75 font-medium">{lbl}</div>
-          </div>
-        ))}
-      </div>
-      <p class="reveal text-center text-white/80 max-w-2xl mx-auto leading-relaxed">
-        Transformaremos esta ex bodega en un lugar diseñado especialmente para nuestros niños y jóvenes:
-        con salas para cada grupo de edad, baños modernos, cocina, acceso para personas con movilidad reducida
-        y una escalera nueva y segura. Un espacio permanente que les pertenecerá para siempre.
-      </p>
+      <FloorPlan client:load />
     </div>
   </section>
 
-  <!-- ═══════════════════════════════════════════
-       LAS SALAS
-  ══════════════════════════════════════════ -->
-  <section id="salas" class="section bg-[#F5F5F5]" aria-labelledby="salas-title">
-    <div class="container">
-      <div class="section-header reveal">
-        <span class="eyebrow">Conoce los espacios</span>
-        <h2 id="salas-title">Una sala para cada etapa de la vida</h2>
-        <p>Desde los más pequeñitos hasta los jóvenes adultos, cada grupo tendrá un espacio pensado especialmente para ellos. Toca cada sala para ver sus detalles.</p>
-      </div>
-      <RoomCards client:load />
-      <div class="text-center reveal mt-12">
-        <a
-          href="#galeria"
-          class="inline-flex items-center gap-2 bg-[#003366] hover:bg-[#1A78C2] text-white font-semibold px-8 py-3.5 rounded-lg transition-colors"
-        >
-          Ver galería completa con zoom
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-        </a>
-      </div>
+  <section id="galeria" class="ancho sec" aria-labelledby="galeria-title">
+    <div class="eje cabeza">
+      <h2 id="galeria-title" class="t2">Así se verá</h2>
+      <p class="bajada">Toca una imagen para verla completa y acercarte.</p>
     </div>
+    <ImageGallery client:visible />
   </section>
 
-  <!-- ═══════════════════════════════════════════
-       EXPLORADOR DE PLANTAS
-  ══════════════════════════════════════════ -->
-  <section id="planos" class="section bg-white" aria-labelledby="planos-title">
-    <div class="container">
-      <div class="section-header reveal">
-        <span class="eyebrow">Explora el proyecto</span>
-        <h2 id="planos-title">Así está distribuido el espacio</h2>
-        <p>Toca cualquier sala para ver sus detalles. Cambia entre el primer y segundo piso con los botones.</p>
-      </div>
-      <div class="reveal reveal-d1">
-        <FloorPlan client:load />
-      </div>
-    </div>
-  </section>
-
-  <!-- ═══════════════════════════════════════════
-       GALERÍA
-  ══════════════════════════════════════════ -->
-  <section id="galeria" class="section bg-[#F5F5F5]" aria-labelledby="galeria-title">
-    <div class="container">
-      <div class="section-header reveal">
-        <span class="eyebrow">Así se verá</span>
-        <h2 id="galeria-title">Galería completa</h2>
-        <p>
-          Explora todos los renders del proyecto. Haz clic en cualquier imagen para verla en tamaño completo con zoom.
-          Filtra por categoría para encontrar los espacios que te interesan.
-        </p>
-      </div>
-      <ImageGallery client:visible />
-    </div>
-  </section>
-
-  <!-- ═══════════════════════════════════════════
-       PRESUPUESTO
-  ══════════════════════════════════════════ -->
   <PresupuestoSection />
-
-  <!-- ═══════════════════════════════════════════
-       CÓMO DONAR
-  ══════════════════════════════════════════ -->
   <DonarSection />
 
-  <!-- ═══════════════════════════════════════════
-       HISTORIA & AVANCE
-  ══════════════════════════════════════════ -->
-  <HistoriaSection />
-
+  <section id="historia-avance" class="ancho sec eje historia" aria-labelledby="ha-title">
+    <h2 id="ha-title" class="t2">La iglesia detrás del proyecto</h2>
+    <div>
+      <p>La Comunidad Porvenir lleva décadas en su barrio de Santiago, y ha formado a cientos de niños y jóvenes en los valores del Evangelio. Cada sábado, más de 90 se reúnen en instalaciones prestadas del colegio adyacente. Este proyecto busca cambiar eso para siempre.</p>
+      <a href="/nosotros" class="enlace">Conoce nuestra historia</a>
+    </div>
+  </section>
 </Layout>
 
 <style>
-  @keyframes heroBg {
-    from { transform: scale(1.04); }
-    to { transform: scale(1); }
+  .portada .ancho { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1.75rem 4rem; align-items: end; padding-block: clamp(1.25rem, 3.5vw, 3rem) clamp(2rem, 4vw, 3.25rem); }
+  .portada img { display: block; width: 100%; height: clamp(260px, 46vw, 720px); object-fit: cover; object-position: 50% 65%; }
+  .botones { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.6rem; }
+
+  .problema { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 2.5rem clamp(2.5rem, 6vw, 6rem); align-items: end; }
+  .comparar { margin-top: clamp(1.75rem, 3.5vw, 3rem); }
+  .pie { max-width: 60ch; margin-top: 0.9rem; color: var(--color-suave); }
+  .problema dl > div { padding: 1.5rem 0; border-top: 1px solid var(--color-linea); }
+  .problema dd { margin-top: 0.4rem; max-width: 52ch; color: var(--color-suave); }
+
+  .cabeza { margin-bottom: clamp(1.75rem, 3.5vw, 3rem); }
+  .cifras { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 2rem; margin-top: clamp(2.5rem, 6vw, 5.5rem); }
+  .cifras > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+  .cifras dd { font-size: clamp(2.5rem, 5vw, 4.4rem); line-height: 1; font-weight: 600; letter-spacing: -0.04em; color: var(--color-cielo); white-space: nowrap; }
+  .cifras dt { margin-top: 0.7rem; color: var(--color-tenue); }
+  .planos { background: var(--color-muro); }
+  .historia p { max-width: 60ch; margin-bottom: 1.2rem; font-size: 1.1rem; line-height: 1.7; color: #333B68; }
+
+  @media (max-width: 900px) {
+    .portada .ancho, .problema { grid-template-columns: minmax(0, 1fr); }
+    .cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 </style>

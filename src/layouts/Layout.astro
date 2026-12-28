@@ -55,13 +55,15 @@ const imagen = new URL(ogImage, Astro.site).href;
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;900&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
 
+    <meta name="theme-color" content="#F3F5FC" />
+    <script is:inline>document.documentElement.classList.add('js');</script>
     <slot name="head" />
 
-    <!-- Favicon placeholder -->
+    <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
     <!-- Schema.org -->
@@ -81,41 +83,21 @@ const imagen = new URL(ogImage, Astro.site).href;
       })} />
   </head>
   <body class="min-h-screen flex flex-col">
-    <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:p-4 focus:bg-white focus:text-[#003366] font-bold">Saltar al contenido principal</a>
+    <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:p-4 focus:bg-tinta focus:text-white font-medium">Saltar al contenido principal</a>
     <Nav />
-    <main id="main" class="flex-1 pt-16">
+    <main id="main" class="flex-1">
       <slot />
     </main>
     <Footer />
 
     <script>
-      // Reveal on scroll
-      const revealObserver = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.classList.add('visible');
-              revealObserver.unobserve(entry.target);
-            }
-          });
-        },
-        { threshold: 0.1, rootMargin: '0px 0px -60px 0px' }
-      );
-      document.querySelectorAll('.reveal').forEach((el) => revealObserver.observe(el));
-
-      // Navbar shadow on scroll
-      const navbar = document.getElementById('navbar');
-      if (navbar) {
-        window.addEventListener('scroll', () => {
-          navbar.classList.toggle('shadow-navbar', window.scrollY > 10);
-        }, { passive: true });
-      }
+      const verAlBajar = new IntersectionObserver((entradas) => {
+        for (const e of entradas) if (e.isIntersecting) {
+          e.target.classList.add('visible');
+          verAlBajar.unobserve(e.target);
+        }
+      }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+      document.querySelectorAll('.reveal').forEach((el) => verAlBajar.observe(el));
     </script>
-
-    <style>
-      .shadow-navbar {
-        box-shadow: 0 2px 24px rgba(0, 0, 0, 0.35);
-      }
-    </style>
   </body>
 </html>

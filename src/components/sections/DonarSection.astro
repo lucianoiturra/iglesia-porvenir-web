@@ -1,69 +1,91 @@
 ---
 import { BANCO } from '@/data/salas';
+
+const datos = Object.entries({
+  'Titular': BANCO.titular,
+  'RUT': BANCO.rut,
+  'Banco': BANCO.banco,
+  'Tipo de cuenta': BANCO.tipoCuenta,
+  'N° de cuenta': BANCO.numeroCuenta,
+  'Correo (comprobante)': BANCO.correo,
+  'Asunto': BANCO.asunto,
+});
 ---
-<section id="donar" class="section bg-[#003366]" aria-labelledby="donar-title">
-  <div class="container">
-    <div class="section-header section-dark reveal">
-      <span class="eyebrow">Únete al proyecto</span>
-      <h2 id="donar-title">Tu aporte hace la diferencia</h2>
-      <p>Cada donación, por pequeña que sea, es un ladrillo más en el espacio que estos niños merecen.</p>
+<section id="donar" class="aporte" aria-labelledby="donar-title">
+  <div class="ancho sec eje">
+    <div>
+      <h2 id="donar-title" class="t2">Tu aporte hace la diferencia</h2>
+      <ol>
+        <li>Haz una transferencia a la cuenta de la iglesia.</li>
+        <li>Envía el comprobante al correo de tesorería, para que tu aporte quede registrado.</li>
+      </ol>
+      <p>Cada aporte, por pequeño que sea, acerca un poco más a los niños de Porvenir a tener un espacio propio.</p>
     </div>
-
-    <div class="max-w-lg mx-auto reveal reveal-d1">
-      <div class="bg-white rounded-2xl overflow-hidden shadow-[0_12px_48px_rgba(0,0,0,0.25)]">
-        <div class="bg-[#0D1F2D] px-8 py-5">
-          <h3 class="text-white font-semibold text-lg">Cómo transferir tu donación</h3>
-          <p class="text-white/60 text-sm mt-1">Sigue estos pasos simples para hacer tu aporte directamente a la iglesia.</p>
+    <div>
+      <dl id="datos-banco">{datos.map(([k, v]) => (
+        <div>
+          <dt>{k}</dt>
+          <dd>
+            <span>{v}</span>
+            <button type="button" class="copia" aria-label={`Copiar ${k}`} data-texto={v} hidden>
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path class="hojas" d="M9 9h11v11H9zM5 15H4V4h11v1" /><path class="listo" d="m5 12.5 5 5L19.5 7" />
+              </svg>
+            </button>
+          </dd>
         </div>
-        <div class="p-8 space-y-6">
-          <!-- Step 1 -->
-          <div class="flex gap-4">
-            <div class="w-8 h-8 rounded-full bg-[#003366] text-white text-sm font-bold flex items-center justify-center shrink-0">1</div>
-            <div class="flex-1">
-              <h4 class="font-bold text-[#003366] mb-2">Realiza una transferencia bancaria</h4>
-              <div class="rounded-lg bg-[#F5F5F5] p-4 space-y-2">
-                {Object.entries({
-                  'Banco': BANCO.banco,
-                  'Tipo de cuenta': BANCO.tipoCuenta,
-                  'N° de cuenta': BANCO.numeroCuenta,
-                  'RUT': BANCO.rut,
-                  'Titular': BANCO.titular,
-                  'Asunto': BANCO.asunto,
-                  'Correo (comprobante)': BANCO.correo,
-                }).map(([lbl, val]) => (
-                  <div class="flex justify-between gap-4 text-sm flex-wrap">
-                    <span class="text-[#6B7280] shrink-0">{lbl}</span>
-                    <span class="font-semibold text-[#003366] text-right">{val}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <!-- Step 2 -->
-          <div class="flex gap-4">
-            <div class="w-8 h-8 rounded-full bg-[#003366] text-white text-sm font-bold flex items-center justify-center shrink-0">2</div>
-            <div class="flex-1">
-              <h4 class="font-bold text-[#003366] mb-1">Envía el comprobante</h4>
-              <p class="text-sm text-[#6B7280]">Reenvía el comprobante al correo de la iglesia para que quede registrado tu aporte.</p>
-            </div>
-          </div>
-
-          <!-- Step 3 -->
-          <div class="flex gap-4">
-            <div class="w-8 h-8 rounded-full bg-[#1A78C2] text-white text-sm font-bold flex items-center justify-center shrink-0">3</div>
-            <div class="flex-1">
-              <h4 class="font-bold text-[#003366] mb-1">¡Gracias por ser parte!</h4>
-              <p class="text-sm text-[#6B7280]">Tu aporte quedará registrado y serás parte del grupo de personas que hicieron posible este sueño.</p>
-            </div>
-          </div>
-        </div>
-        <div class="px-8 py-4 bg-[#F5F5F5] border-t border-[#E5E7EB]">
-          <p class="text-xs text-[#6B7280] text-center italic">
-            "Cada aporte, por pequeño que sea, acerca un poco más a los niños de Porvenir a tener un espacio propio."
-          </p>
-        </div>
-      </div>
+      ))}</dl>
+      <button id="copiar" type="button" class="boton" hidden>Copiar todos los datos</button>
+      <span id="copiado" role="status"></span>
     </div>
   </div>
 </section>
+
+<script>
+  const boton = document.getElementById('copiar');
+  const aviso = document.getElementById('copiado');
+  if (boton && aviso && navigator.clipboard) {
+    boton.hidden = false;
+    const copiar = async (texto: string, bien: string) => {
+      try { await navigator.clipboard.writeText(texto); aviso.textContent = bien; return true; }
+      catch { aviso.textContent = 'No se pudo copiar. Selecciónalos a mano.'; return false; }
+    };
+    // Un botón por dato, como «Copy Button» de 21st.dev: el ícono confirma por dos segundos.
+    document.querySelectorAll<HTMLButtonElement>('.copia').forEach((b) => {
+      let espera: number | undefined;
+      b.hidden = false;
+      b.addEventListener('click', async () => {
+        if (!(await copiar(b.dataset.texto!, `${b.getAttribute('aria-label')!.replace('Copiar ', '')}: copiado.`))) return;
+        b.classList.add('ok');
+        clearTimeout(espera);
+        espera = window.setTimeout(() => b.classList.remove('ok'), 2000);
+      });
+    });
+    boton.addEventListener('click', () => {
+      const texto = [...document.querySelectorAll('#datos-banco > div')].map((d) => `${d.querySelector('dt')!.textContent}: ${d.querySelector('dd span')!.textContent}`).join('\n');
+      copiar(texto, 'Copiados. Pégalos en la app de tu banco.');
+    });
+  }
+</script>
+
+<style>
+  .aporte { background: var(--color-muro); }
+  ol { margin: 1.25rem 0; padding-left: 1.4rem; list-style: decimal; max-width: 44ch; }
+  ol li { padding-left: 0.4rem; margin-bottom: 0.7rem; }
+  ol li::marker { font-weight: 600; }
+  p { max-width: 44ch; }
+  dl > div { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr); gap: 0 1.5rem; align-items: center; padding: 0.35rem 0; border-top: 1px solid #B9C3E4; }
+  dd { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 46px; font-weight: 600; font-size: 1.1rem; }
+  dd span { min-width: 0; overflow-wrap: anywhere; }
+  .copia { flex: none; display: grid; place-items: center; width: 46px; height: 46px; color: var(--color-azul); transition: background-color 0.2s, color 0.2s; }
+  .copia[hidden] { display: none; }
+  .copia:hover { background: #fff; }
+  .copia path { transition: opacity 0.2s; }
+  .copia .listo, .copia.ok .hojas { opacity: 0; }
+  .copia.ok { background: var(--color-azul); color: #fff; }
+  .copia.ok .listo { opacity: 1; }
+  .boton { margin-top: 1.25rem; }
+  .boton[hidden] { display: none; }
+  #copiado { display: inline-block; margin: 1.25rem 0 0 1rem; font-weight: 500; }
+  @media (max-width: 480px) { dl > div { grid-template-columns: minmax(0, 1fr); padding-top: 0.75rem; } #copiado { margin-left: 0; } }
+</style>

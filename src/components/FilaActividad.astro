@@ -21,17 +21,17 @@ const datos = [
 </li>
 
 <style>
-  .fila { position: relative; display: grid; grid-template-columns: 7rem 1fr; gap: 1.5rem; align-items: center; padding: 1.25rem 0; border-top: 1px solid #dbe3ec; }
+  .fila { position: relative; display: grid; grid-template-columns: 7rem 1fr; gap: 1.5rem; align-items: center; padding: 1.35rem 0; border-top: 1px solid var(--color-linea); }
   .fila[hidden] { display: none; }
-  .fila:last-child { border-bottom: 1px solid #dbe3ec; }
-  time { color: #003366; font-weight: 600; line-height: 1.25; }
-  time b { display: block; font-size: 1.9rem; font-weight: 700; }
+  .fila:last-child { border-bottom: 1px solid var(--color-linea); }
+  time { color: var(--color-suave); line-height: 1.2; }
+  time b { display: block; font-size: clamp(1.9rem, 2.8vw, 2.4rem); line-height: 1; font-weight: 600; letter-spacing: -0.03em; color: var(--color-tinta); transition: color 0.2s; }
   div { min-width: 0; }
-  h3, h4 { font-size: 1.12rem; font-weight: 600; color: #003366; line-height: 1.4; overflow-wrap: anywhere; }
+  h3, h4 { font-size: clamp(1.15rem, 1.5vw, 1.35rem); font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; overflow-wrap: anywhere; }
   a::after { content: ''; position: absolute; inset: 0; } /* toda la fila se puede tocar */
-  .fila:hover a { text-decoration: underline; text-underline-offset: 4px; }
-  .fila a.cancelada { text-decoration: line-through; color: #5b6672; }
-  p { margin-top: 0.15rem; font-size: 0.95rem; color: #5b6672; overflow-wrap: anywhere; }
-  p strong { color: #a32020; font-weight: 600; }
-  @media (max-width: 640px) { .fila { grid-template-columns: 5rem 1fr; gap: 1rem; } }
+  .fila:hover a { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .fila a.cancelada { text-decoration: line-through; color: var(--color-suave); }
+  p { margin-top: 0.3rem; color: var(--color-suave); overflow-wrap: anywhere; }
+  p strong { color: var(--color-aviso); font-weight: 600; }
+  @media (max-width: 640px) { .fila { grid-template-columns: 5.6rem 1fr; gap: 1rem; } }
 </style>

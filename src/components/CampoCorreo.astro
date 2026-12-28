@@ -7,10 +7,10 @@ const { valor = '', error, sola = false } = Astro.props;
 const Titulo = sola ? 'h1' : 'h2';
 ---
 {llaveCorreos() && (
-  <section class:list={['section', 'recibir', { sola }]} aria-labelledby="recibir-title">
-    <div class="max-w-[1132px] mx-auto">
+  <section class:list={['recibir', { sola }]} aria-labelledby="recibir-title">
+    <div class="ancho eje">
       <div>
-        <Titulo id="recibir-title" class="text-3xl sm:text-4xl font-bold leading-tight text-balance text-[#003366]">Recibe las actividades en tu correo</Titulo>
+        <Titulo id="recibir-title" class="t2">Recibe las actividades en tu correo</Titulo>
         <p class="mt-4 leading-relaxed max-w-[46ch]">Estamos preparando un correo con lo que viene en la iglesia. Deja el tuyo y te avisaremos cuando empiece.</p>
       </div>
       <form method="post" action="/recibir">
@@ -28,21 +28,35 @@ const Titulo = sola ? 'h1' : 'h2';
   </section>
 )}
 
+<script>
+  const form = document.querySelector<HTMLFormElement>('.recibir form');
+  const boton = form?.querySelector('button');
+  if (form && boton) {
+    const texto = boton.textContent;
+    form.addEventListener('submit', () => { boton.disabled = true; boton.textContent = 'Enviando…'; });
+    // Al volver atrás, el navegador puede mostrar la página tal como quedó.
+    addEventListener('pageshow', () => { boton.disabled = false; boton.textContent = texto; });
+  }
+</script>
+
 <style>
-  .recibir { background: #eaf2fa; }
-  .recibir > div { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 3.5rem; align-items: center; }
+  .recibir { padding-block: clamp(3.5rem, 7vw, 6.5rem); background: var(--color-muro); }
+  .recibir:not(.sola) { padding-block: clamp(3rem, 4.6vw, 4.6rem); }
+  .recibir:not(.sola) > .eje { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: center; }
+  .sola { background: none; }
   .sola > div { grid-template-columns: minmax(0, 620px); }
-  label { display: block; margin-bottom: 0.4rem; font-weight: 600; color: #003366; }
+  form { max-width: 620px; }
+  div > p { color: #333B68; }
+  label { display: block; margin-bottom: 0.4rem; font-weight: 500; }
   .fila { display: flex; gap: 0.6rem; }
-  input { flex: 1; min-width: 0; min-height: 50px; padding: 0.6rem 0.9rem; border: 1px solid #5b7590; border-radius: 0.5rem; background: #fff; color: #1f2d3a; font-size: 1rem; }
-  input[aria-invalid] { border: 2px solid #b3261e; }
-  button { min-height: 50px; padding: 0.6rem 1.4rem; border-radius: 0.5rem; background: #1567AA; color: #fff; font-weight: 600; cursor: pointer; transition: background-color 0.15s; }
-  button:hover { background: #003366; }
-  input:focus-visible, button:focus-visible { outline: 3px solid #003366; outline-offset: 2px; }
-  .error { margin-top: 0.6rem; font-weight: 500; color: #b3261e; }
-  .uso { margin-top: 0.7rem; font-size: 0.92rem; color: #4d5863; }
-  .uso a { color: #1567AA; text-decoration: underline; text-underline-offset: 3px; }
+  input { flex: 1; min-width: 0; min-height: 56px; padding: 0.6rem 1rem; border: 1.5px solid #5A659C; border-radius: 6px; background: #fff; color: var(--color-tinta); font-size: 1.0625rem; }
+  input[aria-invalid] { border: 2px solid #B3261E; }
+  button { min-height: 56px; padding: 0.6rem 1.5rem; border-radius: 6px; background: var(--color-azul); color: #fff; font-weight: 500; transition: background-color 0.2s; }
+  button:hover { background: var(--color-azul-claro); }
+  button:disabled { background: var(--color-suave); cursor: progress; }
+  .error { margin-top: 0.6rem; font-weight: 500; color: #B3261E; }
+  .uso { margin-top: 0.8rem; font-size: 0.95rem; color: #333B68; }
+  .uso a { color: var(--color-azul); text-decoration: underline; text-underline-offset: 3px; }
   .trampa { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-  @media (max-width: 900px) { .recibir > div { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 520px) { .fila { flex-direction: column; } input { flex: none; } }
 </style>

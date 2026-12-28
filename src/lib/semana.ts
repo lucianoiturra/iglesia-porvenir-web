@@ -45,7 +45,7 @@ function eventosDe(fecha: string, dia: number, horarios: Horario[], actividades:
   for (const h of horarios) {
     // Si el calendario ya tiene algo a esa hora, manda el calendario (también si está cancelado).
     if (h.dia !== dia || h.enInicio === false || delDia.some((a) => a.fecha === fecha && a.hora && Math.abs(minutos(a.hora) - minutos(h.inicio)) <= 60)) continue;
-    orden.set({ hora: h.inicio, titulo: h.titulo, detalle: h.detalle ?? (h.fin && `Hasta las ${h.fin}`) }, h.inicio);
+    orden.set({ hora: h.inicio, titulo: h.titulo, detalle: h.fin ? `Hasta las ${h.fin}` : h.detalle }, h.inicio);
   }
   return [...orden].sort((a, b) => a[1].localeCompare(b[1])).map(([e]) => e);
 }

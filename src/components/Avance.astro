@@ -1,0 +1,24 @@
+---
+/** Lo que se ha juntado, como una hilera de vidrios: cada uno es un 5 %. */
+import { AVANCE, PROYECTO, pesos } from '@/data/salas';
+const llenos = Math.round(AVANCE / 5);
+---
+<div>
+  <p class="monto"><b>{pesos(PROYECTO.montoRecaudado)}</b> <span>de {pesos(PROYECTO.metaTotal)}</span></p>
+  <div class="rayo" role="progressbar" aria-valuenow={AVANCE} aria-valuemin={0} aria-valuemax={100} aria-label="Dinero reunido">
+    {Array.from({ length: 20 }, (_, i) => <i class:list={{ lleno: i < llenos, punta: i === llenos - 1 }} />)}
+  </div>
+  <p class="nota">Vamos en el {AVANCE} %.</p>
+</div>
+
+<style>
+  .monto b { display: block; font-size: clamp(2.1rem, 3.5vw, 3.2rem); line-height: 1; font-weight: 600; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+  .monto span { display: block; margin-top: 0.5rem; }
+  .rayo { display: flex; gap: 3px; height: 30px; margin-top: 1.4rem; overflow: hidden; }
+  i { flex: 1; background: color-mix(in srgb, currentColor 14%, transparent); transform: skewX(-24deg); }
+  .lleno { background: #2F9DF5; }
+  .lleno:nth-child(3n) { background: #79CBFF; }
+  .lleno:nth-child(4n + 1) { background: #4C5BFF; }
+  .lleno.punta { background: #F8E71C; }
+  .nota { margin-top: 0.8rem; font-weight: 500; }
+</style>
