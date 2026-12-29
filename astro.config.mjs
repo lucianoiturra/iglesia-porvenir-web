@@ -5,7 +5,7 @@ import vercel from '@astrojs/vercel';
 import path from 'path';
 
 export default defineConfig({
-  site: 'https://iglesia-porvenir-web.vercel.app',
+  site: 'https://iglesiaporvenir.com',
   // Las páginas que se arman al pedirlas dicen cuánto se guardan (cache-control). Sin ISR: con él, la primera
   // visita después de un rato sin gente vería la semana anterior.
   adapter: vercel(),

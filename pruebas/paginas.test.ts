@@ -146,7 +146,7 @@ test('el menú y los datos para compartir hablan de la iglesia', async () => {
     assert.doesNotMatch(nav, /donar/i, p);
     assert.doesNotMatch(html[p], /porvenirjovenes\.cl/, p);
     const imagen = html[p].match(/property="og:image" content="([^"]+)"/)?.[1] ?? '';
-    assert.match(imagen, /^https:\/\/iglesia-porvenir-web\.vercel\.app\//, p);
+    assert.match(imagen, /^https:\/\/iglesiaporvenir\.com\//, p);
     assert.equal((await fetch(BASE + new URL(imagen).pathname)).status, 200, `${p}: ${imagen}`);
   }
   assert.doesNotMatch(html['/'].split('<body')[0], /bodega|7 salas/);
@@ -164,7 +164,7 @@ test('los datos para Google se pueden leer', () => {
   for (const p of PAGINAS) {
     const d = JSON.parse(html[p].match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1] ?? '');
     assert.equal(d.address.streetAddress, 'Porvenir 54', p);
-    assert.equal(d.url, 'https://iglesia-porvenir-web.vercel.app', p);
+    assert.equal(d.url, 'https://iglesiaporvenir.com', p);
   }
 });
 
@@ -199,7 +199,7 @@ test('la página de una actividad', async () => {
   assert.match(t, /Iglesia Porvenir/);
   assert.match(t, /href="https:\/\/ejemplo\.cl\/x"/);
   assert.match(t, /https:\/\/wa\.me\/\?text=/);
-  assert.match(t, new RegExp(`property="og:image" content="https://iglesia-porvenir-web.vercel.app/afiches/${AFICHE}"`));
+  assert.match(t, new RegExp(`property="og:image" content="https://iglesiaporvenir.com/afiches/${AFICHE}"`));
   assert.match(html['/actividades/3'], /ya pasó/);
   assert.doesNotMatch(html['/actividades/3'], /\.ics"/);
   assert.match(html['/actividades/2'], /se canceló/);
