@@ -286,3 +286,11 @@ test('un correo mal escrito se puede corregir, y la trampa no guarda nada', asyn
   assert.equal((await fetch(BASE + '/recibir', { method: 'POST', body: '{', headers: { 'content-type': 'application/json', origin: BASE } })).status, 400);
   assert.equal((await guardados()).length, 0);
 });
+
+test('se cuentan las visitas, menos donde alguien deja o confirma su correo', async () => {
+  const cuenta = /<script[^>]*src="\/_vercel\/insights\/script\.js"/;
+  for (const p of ['/', '/actividades', '/actividades/2', '/proyecto', '/transmisiones', '/nosotros', '/contacto']) assert.match(html[p], cuenta, p);
+  assert.doesNotMatch(html['/recibir'], cuenta);
+  assert.doesNotMatch(await (await dejar({ correo: 'robot@ejemplo.cl', sitio: 'http://spam' })).text(), cuenta);
+  assert.doesNotMatch(await (await fetch(BASE + '/no-existe')).text(), cuenta);
+});

@@ -9,7 +9,7 @@ interface Props {
   title: string;
   description?: string;
   ogImage?: string;
-  /** false: que Google no la muestre. */
+  /** false: que Google no la muestre ni se cuenten sus visitas. Va así toda página con un correo o un enlace personal. */
   buscable?: boolean;
   class?: string;
 }
@@ -62,6 +62,9 @@ const imagen = new URL(ogImage, Astro.site).href;
     <meta name="theme-color" content="#F3F5FC" />
     <script is:inline>document.documentElement.classList.add('js');</script>
     <slot name="head" />
+
+    <!-- Cuenta las visitas sin cookies ni datos de la persona (Vercel Web Analytics); la app las muestra en Estadísticas -->
+    {buscable && <script is:inline defer src="/_vercel/insights/script.js"></script>}
 
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
