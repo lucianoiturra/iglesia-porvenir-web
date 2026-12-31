@@ -80,7 +80,8 @@ Colocar en `public/images/renders/`. Los nombres de archivo se referencian en `s
 ```text
 /
 ├── public/
-│   ├── favicon.svg             # Favicon del sitio web (logo negro)
+│   ├── icono.png               # Ícono de la pestaña: el logo sobre las olas
+│   ├── favicon.svg             # Logo negro del menú
 │   ├── olas-pagina.svg, olas-pie.svg  # Olas de las portadas y del pie
 │   ├── logo-blanco.svg         # Logo usado en la barra de navegación (header)
 │   └── images/

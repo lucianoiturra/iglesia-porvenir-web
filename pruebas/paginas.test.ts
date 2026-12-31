@@ -74,6 +74,13 @@ test('todas las páginas abren', () => {
   for (const [p, t] of [...Object.entries(html), ...Object.entries(vacio)]) assert.match(t, /<\/html>/, `${p}: ${t.slice(0, 40)}`);
 });
 
+test('la pestaña del navegador muestra el logo sobre las olas', async () => {
+  for (const [p, h] of Object.entries(html)) assert.deepEqual(h.match(/<link rel="icon"[^>]*>/g), ['<link rel="icon" type="image/png" sizes="192x192" href="/icono.png">'], p);
+  const r = await fetch(BASE + '/icono.png');
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('content-type'), 'image/png');
+});
+
 test('todo el proyecto está en /proyecto', () => {
   for (const id of PROYECTO) assert.match(html['/proyecto'], new RegExp(`id="${id}"`), id);
   assert.match(html['/proyecto'], /N° de cuenta/);
