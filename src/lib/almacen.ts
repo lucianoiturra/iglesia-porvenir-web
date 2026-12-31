@@ -60,7 +60,11 @@ export const traerAfiche = (nombre: string) => traer(`afiches/${nombre}`);
 
 // Correos ya cifrados, uno por archivo, hasta que la app los recoge.
 export const NOMBRE_CORREO = /^[0-9a-f]{32}$/;
-export const guardarCorreo = (dato: string) => guardar(`correos/${randomBytes(16).toString('hex')}`, dato, 'text/plain');
+export async function guardarCorreo(dato: string) {
+  const nombre = randomBytes(16).toString('hex');
+  await guardar(`correos/${nombre}`, dato, 'text/plain');
+  return nombre;
+}
 
 export async function recogerCorreos(maximo: number) {
   const prefijo = `${raiz()}/correos/`, local = carpeta();

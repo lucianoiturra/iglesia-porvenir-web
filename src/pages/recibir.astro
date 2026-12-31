@@ -2,7 +2,7 @@
 import { getCache } from '@vercel/functions';
 import CampoCorreo from '@/components/CampoCorreo.astro';
 import Layout from '@/layouts/Layout.astro';
-import { guardarCorreo } from '@/lib/almacen';
+import { dejarParaLaApp } from '@/lib/aviso';
 import { cifrar, leerCorreo, llaveCorreos } from '@/lib/correo';
 import { crearLimite } from '@/lib/limite';
 
@@ -32,7 +32,7 @@ if (Astro.request.method === 'POST' && llave) {
     if (!(await limite(ip))) falla(429, 'Ahora no podemos recibir más correos. Intenta de nuevo más tarde.');
     else {
       try {
-        await guardarCorreo(cifrar(correo, llave));
+        await dejarParaLaApp(cifrar(correo, llave));
         listo = true;
       } catch (e) {
         console.error('No se pudo guardar un correo:', (e as Error).name); // nunca el correo
@@ -47,7 +47,7 @@ if (Astro.request.method === 'POST' && llave) {
     <section class="ancho listo">
       <h1 class="t1">{listo ? 'Listo, recibimos tu correo' : 'Por ahora no estamos recibiendo correos'}</h1>
       <p class="bajada">
-        {listo ? 'Te enviaremos un mensaje para que lo confirmes. Puede tardar unas horas; si no lo ves, búscalo en el correo no deseado. Si no confirmas, no te escribiremos más.' : 'Las actividades están siempre en esta web.'}
+        {listo ? 'Te enviamos un mensaje para que lo confirmes. Debería llegarte en un minuto; si no lo ves, búscalo en el correo no deseado. Si no confirmas, no te escribiremos más.' : 'Las actividades están siempre en esta web.'}
       </p>
       <a href="/actividades" class="boton">Ver actividades</a>
     </section>
