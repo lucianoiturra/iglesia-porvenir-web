@@ -1,31 +1,15 @@
 ---
 import Layout from '@/layouts/Layout.astro';
 import Encabezado from '@/components/Encabezado.astro';
-import YouTubeEmbed from '@/components/YouTubeEmbed.astro';
-import { YouTube } from 'youtube-sr';
+import OtrasTransmisiones from '@/components/OtrasTransmisiones.astro';
+import VideoAlTocar from '@/components/VideoAlTocar.astro';
+import { transmisiones } from '@/lib/video';
 
+export const prerender = false;
 const CHANNEL_URL = 'https://www.youtube.com/@IASDPorvenirAMCH';
-const STREAMS_URL = 'https://www.youtube.com/@IASDPorvenirAMCH/streams';
-const CHANNEL_ID = 'UCVohdxDj7SY23bGss_qLS0w';
-
-let videos: { id: string; title: string; thumbnail: string; url: string }[] = [];
-
-try {
-  const PLAYLIST_ID = CHANNEL_ID.replace('UC', 'UU');
-  const playlist = await YouTube.getPlaylist(`https://www.youtube.com/playlist?list=${PLAYLIST_ID}`);
-  
-  if (playlist && playlist.videos) {
-    videos = playlist.videos.slice(0, 4).map((v) => ({
-      id: v.id,
-      title: v.title,
-      thumbnail: v.thumbnail?.url ?? '',
-      url: `https://www.youtube.com/watch?v=${v.id}`,
-    }));
-  }
-} catch (e) {
-  console.error("YouTube Fetch Error:", e);
-}
-
+const STREAMS_URL = `${CHANNEL_URL}/streams`;
+const [ultima, ...otras] = await transmisiones();
+Astro.response.headers.set('cache-control', `public, max-age=0, s-maxage=${ultima ? 300 : 30}`);
 ---
 
 <Layout
@@ -42,31 +26,16 @@ try {
 
   <section class="noche sec" aria-labelledby="videos-title">
     <div class="ancho eje">
-      <h2 id="videos-title" class="t2">{videos.length > 0 ? 'Programas recientes' : 'Lo último del canal'}</h2>
-      {videos.length > 0 ? (
-        <ul>
-          {videos.map((v) => (
-            <li class="reveal">
-              <a href={v.url} target="_blank" rel="noopener noreferrer">
-                <img src={v.thumbnail} alt="" loading="lazy" />
-                <span>{v.title}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <YouTubeEmbed list="UUVohdxDj7SY23bGss_qLS0w" className="video" />
-      )}
+      <h2 id="videos-title" class="t2">{ultima ? 'Últimas transmisiones' : 'Lo último del canal'}</h2>
+      <div class="videos">
+        <VideoAlTocar video={ultima} />
+        <OtrasTransmisiones videos={otras} />
+      </div>
     </div>
   </section>
 </Layout>
 
 <style>
   .botones { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.8rem; }
-  div > :global(.video) { aspect-ratio: 16 / 9; border-radius: var(--radio); overflow: hidden; background: #000; }
-  ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.5rem, 3vw, 2.75rem); }
-  li img { width: 100%; border-radius: var(--radio); aspect-ratio: 16 / 9; object-fit: cover; }
-  li span { display: block; margin-top: 0.8rem; font-size: 1.15rem; font-weight: 500; line-height: 1.35; }
-  li a:hover span { color: var(--color-cielo); }
-  @media (max-width: 640px) { ul { grid-template-columns: minmax(0, 1fr); } }
+  .videos { display: grid; gap: 2.25rem; }
 </style>

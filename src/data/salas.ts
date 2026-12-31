@@ -160,7 +160,7 @@ export const SERVICE_ROOMS: ServiceRoom[] = [
 
 export const PROYECTO = {
   metaTotal: 49365960,
-  montoRecaudado: 24000000,
+  montoRecaudado: 31500000,
   costos: [
     {
       titulo: 'Estructura y accesos',

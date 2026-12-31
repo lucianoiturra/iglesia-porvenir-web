@@ -8,7 +8,7 @@
 
 El inicio muestra la semana de la iglesia, con el sábado destacado. La página `/proyecto` reúne el proyecto de renovación de una bodega abandonada en 7 salas dedicadas para personas de 0 a 25 años. Incluye visualización de renders arquitectónicos, planos interactivos por planta, galería filtrable con lightbox, desglose de presupuesto y pasos para donar. Integra también transmisiones en vivo vía YouTube.
 
-Meta de recaudación: **CLP 49.365.960** · Recaudado a la fecha: CLP 24.000.000 (49 %)
+Meta de recaudación: **CLP 49.365.960** · Recaudado a la fecha: CLP 31.500.000 (64 %)
 
 ---
 
@@ -25,7 +25,7 @@ npm run preview # previsualizar el build
 ```
 ## Cómo funciona
 
-Sitio hecho con Astro. El inicio se arma al pedirlo y se guarda cinco minutos, para que la semana esté al día; las demás páginas se generan al publicar. Las actividades llegan firmadas desde la app del equipo (`/api/publicar`) y se guardan en Vercel Blob; la llave pública va en `PORVENIR_LLAVE_PUBLICA`. Quien deja su correo en `/recibir` queda cifrado en el mismo almacén con `PORVENIR_LLAVE_CORREOS` (también pública) hasta que la app lo recoge; sin esa llave, el campo no aparece. En el computador, `PORVENIR_ALMACEN_LOCAL` usa una carpeta en su lugar. Las visitas se cuentan con Vercel Web Analytics, sin cookies, salvo en las páginas con `buscable={false}` (las que llevan un correo o un enlace personal). Los horarios fijos salen de `src/data/horarios.ts`. Pruebas: `npm test`. Los componentes React interactivos se hidratan en el cliente con `client:load`.
+Sitio hecho con Astro. El inicio se arma al pedirlo y se guarda cinco minutos, o hasta que la app envía un cambio, para que la semana esté al día; las demás páginas se generan al publicar. Las actividades llegan firmadas desde la app del equipo (`/api/publicar`) y se guardan en Vercel Blob; la llave pública va en `PORVENIR_LLAVE_PUBLICA`. Quien deja su correo en `/recibir` queda cifrado en el mismo almacén con `PORVENIR_LLAVE_CORREOS` (también pública) hasta que la app lo recoge; sin esa llave, el campo no aparece. En el computador, `PORVENIR_ALMACEN_LOCAL` usa una carpeta en su lugar. Las visitas se cuentan con Vercel Web Analytics, sin cookies, salvo en las páginas con `buscable={false}` (las que llevan un correo o un enlace personal). Los horarios fijos salen de `src/data/horarios.ts`. Pruebas: `npm test`. Los componentes React interactivos se hidratan en el cliente con `client:load`.
 
 ```
 Usuario → Astro page (SSR/SSG)
@@ -71,7 +71,7 @@ Colocar en `public/images/renders/`. Los nombres de archivo se referencian en `s
 | `/proyecto` | `proyecto.astro` | Proyecto Nuevas Generaciones: salas, planos, galería, presupuesto y donación (`/galeria` lleva aquí) |
 | `/nosotros` | `nosotros.astro` | Historia, misión, valores y horarios de la iglesia |
 | `/contacto` | `contacto.astro` | Datos de contacto, redes sociales y botón de donación |
-| `/transmisiones` | `transmisiones.astro` | Canal de YouTube con grilla de videos recientes |
+| `/transmisiones` | `transmisiones.astro` | La última transmisión y las cuatro anteriores |
 
 ---
 

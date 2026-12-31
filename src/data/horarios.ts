@@ -13,8 +13,7 @@ export interface Horario {
 export const NOMBRES_DIA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
 export const HORARIOS: Horario[] = [
-  { dia: 6, inicio: '09:30', fin: '12:30', titulo: 'Culto principal y Escuela Sabática', detalle: 'Con Escuela Sabática de niños y jóvenes' },
-  { dia: 6, inicio: '09:30', fin: '10:00', titulo: 'Escuela Sabática de niños y jóvenes', enInicio: false },
+  { dia: 6, inicio: '09:30', fin: '12:40', titulo: 'Culto principal y Escuela Sabática', detalle: 'Con Escuela Sabática de niños y jóvenes' },
   { dia: 6, inicio: '18:30', fin: '20:00', titulo: 'Maranata Adoración' },
   { dia: 3, inicio: '19:30', titulo: 'Culto de oración y estudio bíblico' },
 ];

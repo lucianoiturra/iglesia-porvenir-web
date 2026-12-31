@@ -19,8 +19,8 @@ const esHora = (h: string) => /^\d/.test(h);
   <div class="olas celular" set:html={olasCelular} />
   <div class="ancho">
     <div class="texto">
-      <h1 id="portada-title">Te esperamos {esHoySabado ? 'hoy' : 'este sábado'} en Porvenir</h1>
-      <p>Somos la Iglesia Adventista de Porvenir&nbsp;54, en&nbsp;Santiago.</p>
+      <h1 id="portada-title">{esHoySabado ? 'Te esperamos hoy en Porvenir' : 'Te esperamos este sábado en la Iglesia'}</h1>
+      <p>Somos Adventistas del Séptimo Día.</p>
       <div class="botones">
         <a href={MAPA} target="_blank" rel="noopener noreferrer" class="boton">Cómo llegar</a>
         <a href="/transmisiones" class="boton linea">Ver en vivo</a>

@@ -1,6 +1,7 @@
 ---
 import Layout from '@/layouts/Layout.astro';
-const INSTAGRAM = 'https://www.instagram.com/iasdporvenir.amch';
+import { REDES } from '@/data/iglesia';
+const instagram = REDES.find((r) => r.nombre === 'Instagram')!;
 ---
 <Layout title="Cómo cuidamos tu correo, Iglesia Adventista Porvenir" description="Qué guardamos cuando dejas tu correo en la web de la Iglesia Adventista Porvenir, para qué lo usamos y cómo pedir que lo borremos.">
   <article class="ancho">
@@ -18,7 +19,7 @@ const INSTAGRAM = 'https://www.instagram.com/iasdporvenir.amch';
       <p>Solo quienes administran las comunicaciones de la iglesia. Al dejarlo queda cifrado, y pasa al sistema donde la iglesia lleva sus contactos. Después se borra de la web.</p>
 
       <h2>Cómo pedir que lo borremos</h2>
-      <p>Escríbenos por <a href={INSTAGRAM} target="_blank" rel="noopener noreferrer">Instagram, @iasdporvenir.amch</a>, o dínoslo en persona en Porvenir 54. Puedes pedirlo cuando quieras, sin explicar por qué. También puedes preguntarnos qué tenemos anotado o pedir que lo corrijamos.</p>
+      <p>Escríbenos por <a href={instagram.href} target="_blank" rel="noopener noreferrer">Instagram, {instagram.cuenta}</a>, o dínoslo en persona en Porvenir 54. Puedes pedirlo cuando quieras, sin explicar por qué. También puedes preguntarnos qué tenemos anotado o pedir que lo corrijamos.</p>
     </div>
   </article>
 </Layout>

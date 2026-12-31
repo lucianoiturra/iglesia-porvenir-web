@@ -37,11 +37,15 @@ const ENVIO = [
   act(6, 'Reunión de hoy', 0, { hora: null, todo_el_dia: true }),
 ];
 
+// La lista de YouTube, inventada: las pruebas no dependen del canal.
+const VIDEOS = ['aaaaaaaaaa1', 'aaaaaaaaaa2', 'aaaaaaaaaa3', 'aaaaaaaaaa4', 'aaaaaaaaaa5', 'aaaaaaaaaa6'];
+const CANAL = 'data:text/xml,' + encodeURIComponent(VIDEOS.map((id, i) => `<entry><yt:videoId>${id}</yt:videoId><title>Culto ${i + 1} &lt;b&gt; | 0${i + 1}/12/2026</title></entry>`).join(''));
+
 before(async () => {
   almacen = await mkdtemp(path.join(tmpdir(), 'porvenir-'));
   servidor = spawn(process.execPath, ['node_modules/astro/bin/astro.mjs', 'dev', '--port', String(PUERTO)], {
     stdio: 'ignore',
-    env: { ...process.env, PORVENIR_ALMACEN_LOCAL: almacen, PORVENIR_LLAVE_PUBLICA: publicKey.export({ format: 'der', type: 'spki' }).toString('base64'),
+    env: { ...process.env, PORVENIR_CANAL_LOCAL: CANAL, PORVENIR_ALMACEN_LOCAL: almacen, PORVENIR_LLAVE_PUBLICA: publicKey.export({ format: 'der', type: 'spki' }).toString('base64'),
       PORVENIR_LLAVE_CORREOS: rsa.publicKey.export({ format: 'der', type: 'spki' }).toString('base64') },
   });
   for (let i = 0; i < 80; i++) {
@@ -79,7 +83,7 @@ test('Nuevas Generaciones: comparar hoy con el proyecto, galería corta y copiar
 });
 
 test('el inicio trata de la semana, no de la obra', () => {
-  assert.match(html['/'], /<h1[^>]*>\s*Te esperamos (hoy|este sábado) en Porvenir/);
+  assert.match(html['/'], /<h1[^>]*>\s*Te esperamos (hoy en Porvenir|este sábado en la Iglesia)</);
   assert.match(html['/'], /Maranata Adoración/);
   assert.match(html['/'], /href="\/proyecto"/);
   assert.doesNotMatch(html['/'], /N° de cuenta|id="(salas|donar|presupuesto|problema)"/);
@@ -103,11 +107,50 @@ test('el inicio no carga YouTube hasta que alguien toca el video', () => {
   assert.match(html['/'], /<a[^>]*href="https:\/\/www\.youtube\.com\/[^"]*"[^>]*data-video="https:\/\/www\.youtube-nocookie\.com\/embed[^"]*"/);
 });
 
+test('En vivo muestra la última transmisión y las otras cuatro, en el inicio y en su página', () => {
+  for (const p of ['/', '/transmisiones']) {
+    assert.deepEqual([...html[p].matchAll(/data-video="https:\/\/www\.youtube-nocookie\.com\/embed\/([\w-]{11})/g)].map((m) => m[1]), VIDEOS.slice(0, 5), p);
+    assert.match(html[p], /5 de diciembre/, p);
+    assert.doesNotMatch(html[p], /<iframe|>\s*Culto \d <b>/, p);
+  }
+});
+
 test('la primera visita encuentra respuestas, con las horas del horario', () => {
   const t = html['/'].slice(html['/'].indexOf('id="primera-title"'), html['/'].indexOf('id="proyecto-title"'));
-  for (const p of ['¿Tengo que avisar?', '¿Puedo ir con niños?', '¿A qué hora termina?', '¿Cómo llego?']) assert.ok(t.includes(p), p);
-  assert.match(t, /Escuela Sabática a las(\s|&nbsp;)09:30/);
-  assert.match(t, /termina a las(\s|&nbsp;)12:30/);
+  for (const p of ['¿Tengo que inscribirme para asistir?', '¿Puedo ir con niños?', '¿A qué hora termina?', '¿Cómo llego?']) assert.ok(t.includes(p), p);
+  assert.match(t, /Escuela Sabática los sábados a las(\s|&nbsp;)09:30/);
+  assert.match(t, /termina a las(\s|&nbsp;)12:40/);
+});
+
+test('el horario del sábado es uno solo, sin la Escuela Sabática de niños aparte', () => {
+  for (const p of ['/nosotros', '/contacto']) {
+    assert.match(html[p], /Sábado, 09:30 a 12:40/, p);
+    assert.doesNotMatch(html[p], /09:30 a 10:00/, p);
+  }
+});
+
+test('Nosotros cuenta los 130 años, en orden', () => {
+  const t = html['/nosotros'].slice(html['/nosotros'].indexOf('id="historia-title"'), html['/nosotros'].indexOf('id="valores-title"'));
+  assert.match(t, /130 años/);
+  assert.deepEqual([...t.matchAll(/<b[^>]*class="ano"[^>]*>([^<]+)</g)].map((m) => m[1]), ['1885', '1896', '1902', '1918', '1928']);
+  assert.match(t, /ferias de salud, campañas solidarias y actividades juveniles/);
+  assert.match(html['/proyecto'], /lleva 130 años en su barrio/);
+});
+
+test('el dinero reunido y su porcentaje van juntos', () => {
+  for (const p of ['/', '/proyecto']) {
+    assert.ok(html[p].includes('$31.500.000'), p);
+    assert.match(html[p], /Vamos en el 64 %/, p);
+  }
+});
+
+test('el Instagram es el nuevo en toda la web', () => {
+  for (const p of PAGINAS) assert.doesNotMatch(html[p], /iasdporvenir\.amch/, p);
+  for (const p of ['/contacto', '/tu-correo']) assert.match(html[p], /@adventistasporvenir\.amch/, p);
+});
+
+test('las páginas con actividades llevan la marca para borrarlas apenas hay un cambio', async () => {
+  for (const p of ['/', '/actividades', '/actividades/1', '/actividades/999', '/actividades/1.ics']) assert.equal((await fetch(BASE + p)).headers.get('vercel-cache-tag'), 'actividades', p);
 });
 
 test('/galeria lleva a la galería dentro del proyecto', async () => {
@@ -229,7 +272,7 @@ test('solo la app puede enviar, y un envío rechazado no cambia nada', async () 
 });
 
 test('las páginas vivas se guardan cinco minutos, y los afiches para siempre', async () => {
-  for (const p of ['/', '/actividades', '/actividades/1']) assert.match((await fetch(BASE + p)).headers.get('cache-control') ?? '', /s-maxage=300/, p);
+  for (const p of ['/', '/actividades', '/actividades/1', '/transmisiones']) assert.match((await fetch(BASE + p)).headers.get('cache-control') ?? '', /s-maxage=300/, p);
   const r = await fetch(`${BASE}/afiches/${AFICHE}`);
   assert.equal(r.headers.get('content-type'), 'image/jpeg');
   assert.match(r.headers.get('cache-control') ?? '', /immutable/);

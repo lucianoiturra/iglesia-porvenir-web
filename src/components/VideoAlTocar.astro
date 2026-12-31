@@ -1,11 +1,22 @@
 ---
-/** El reproductor de YouTube se carga recién al tocarlo. Sin JavaScript, abre el canal. */
-interface Props { list: string; href: string; titulo: string }
-const { list, href, titulo } = Astro.props;
+/** La última transmisión, en grande. YouTube se carga recién al tocarla; las de OtrasTransmisiones se ven aquí mismo. */
+import type { Transmision } from '@/lib/video';
+interface Props { video?: Transmision }
+const { video } = Astro.props;
+const embed = 'https://www.youtube-nocookie.com/embed';
+const src = video ? `${embed}/${video.id}?rel=0&autoplay=1` : `${embed}?listType=playlist&list=UUVohdxDj7SY23bGss_qLS0w&rel=0&autoplay=1`;
+const href = video ? `https://www.youtube.com/watch?v=${video.id}` : 'https://www.youtube.com/@IASDPorvenirAMCH/streams';
+const nombre = video ? [video.titulo, video.fecha].filter(Boolean).join(', ') : 'Lo último del canal de YouTube';
 ---
-<a class="video veta" href={href} data-video={`https://www.youtube-nocookie.com/embed?listType=playlist&list=${list}&rel=0&autoplay=1`} data-titulo={titulo} aria-label={titulo}>
+<div>
+<div data-pantalla>
+<a class="video veta" href={href} data-video={src} data-titulo={nombre} aria-label={`Reproducir: ${nombre}`}>
+  {video && <img src={video.imagen} alt="" loading="lazy" />}
   <span><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 4.5l12 7.5-12 7.5z" /></svg></span>
 </a>
+</div>
+{video && <p data-viendo aria-live="polite">{nombre}</p>}
+</div>
 
 <script>
   document.querySelectorAll<HTMLAnchorElement>('a[data-video]').forEach((a) => a.addEventListener('click', (e) => {
@@ -15,15 +26,21 @@ const { list, href, titulo } = Astro.props;
     v.src = a.dataset.video!;
     v.title = a.dataset.titulo!;
     v.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+    const pantalla = document.querySelector('[data-pantalla]')!, viendo = document.querySelector('[data-viendo]');
     v.style.cssText = 'display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:var(--radio);background:#000';
-    a.replaceWith(v);
-    v.focus();
+    pantalla.replaceChildren(v);
+    if (viendo) viendo.textContent = a.dataset.titulo!;
+    v.focus({ preventScroll: true });
+    pantalla.scrollIntoView({ block: 'nearest' });
   }));
 </script>
 
 <style>
-  .video { display: grid; place-items: center; aspect-ratio: 16 / 9; border-radius: var(--radio); overflow: hidden; background: linear-gradient(var(--color-azul-claro), var(--color-azul)); }
-  span { display: grid; place-items: center; width: clamp(72px, 7vw, 96px); aspect-ratio: 1; border-radius: 50%; background: #fff; color: var(--color-azul); transition: transform 0.2s; }
+  .video { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; border-radius: var(--radio); overflow: hidden; background: linear-gradient(var(--color-azul-claro), var(--color-azul)); }
+  img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  span { position: relative; display: grid; place-items: center; width: clamp(72px, 7vw, 96px); aspect-ratio: 1; border-radius: 50%; background: var(--color-azul); color: #fff; box-shadow: 0 0 0 3px #fff; transition: transform 0.2s; }
   .video:hover span { transform: scale(1.06); }
   svg { width: 42%; }
+  p { margin-top: 0.8rem; font-size: 1.1rem; font-weight: 500; line-height: 1.35; }
+  [data-pantalla] { scroll-margin-top: 6rem; }
 </style>

@@ -1,4 +1,5 @@
 import { del, get, list, put } from '@vercel/blob';
+import { dangerouslyDeleteByTag, getCache } from '@vercel/functions';
 import { randomBytes } from 'node:crypto';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -27,7 +28,33 @@ async function traer(nombre: string): Promise<Uint8Array<ArrayBuffer> | null> {
   return r?.statusCode === 200 ? new Uint8Array(await new Response(r.stream).arrayBuffer()) : null;
 }
 
-export const guardarEnvio = (e: Envio) => guardar('actividades.json', JSON.stringify(e), 'application/json');
+const MARCA = 'actividades';
+const reciente = () => `actividades-${raiz()}`;
+
+/** Guarda lo que llega y borra las páginas que Vercel tenía listas, para que el cambio se vea al momento. */
+export async function guardarEnvio(e: Envio) {
+  const texto = JSON.stringify(e);
+  await guardar('actividades.json', texto, 'application/json');
+  try {
+    // El almacén tarda hasta un minuto en mostrar lo nuevo: mientras, las páginas leen esta copia.
+    if (!carpeta()) await getCache().set(reciente(), texto, { ttl: 180 });
+  } catch (error) {
+    console.error('No se pudo dejar la copia reciente:', error);
+  }
+  try {
+    await dangerouslyDeleteByTag(MARCA);
+  } catch (error) {
+    console.error('No se pudieron borrar las páginas guardadas:', error); // se renuevan solas en cinco minutos
+  }
+}
+
+async function leerEnvio() {
+  const copia = carpeta() ? null : await getCache().get(reciente()).catch(() => null);
+  if (typeof copia === 'string') return copia;
+  const d = await traer('actividades.json');
+  return d && new TextDecoder().decode(d);
+}
+
 export const guardarAfiche = (nombre: string, datos: Buffer) => guardar(`afiches/${nombre}`, datos, 'image/jpeg');
 export const traerAfiche = (nombre: string) => traer(`afiches/${nombre}`);
 
@@ -63,13 +90,14 @@ let ultima: Actividad[] | null = null;
 export async function leerActividades(respuesta: { headers: Headers }) {
   let falla = false;
   try {
-    const d = await traer('actividades.json');
-    ultima = d ? validarEnvio(JSON.parse(new TextDecoder().decode(d))).actividades : [];
+    const d = await leerEnvio();
+    ultima = d ? validarEnvio(JSON.parse(d)).actividades : [];
   } catch (e) {
     console.error('No se pudieron leer las actividades:', e);
     falla = true;
   }
-  // Vercel guarda la página cinco minutos; si algo falló, solo medio.
+  // Vercel guarda la página cinco minutos, o hasta que llegue un cambio; si algo falló, solo medio.
+  respuesta.headers.set('vercel-cache-tag', MARCA);
   respuesta.headers.set('cache-control', `public, max-age=0, s-maxage=${falla ? 30 : 300}`);
   return { actividades: ultima ?? [], falla: falla && !ultima };
 }

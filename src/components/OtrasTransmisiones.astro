@@ -1,0 +1,28 @@
+---
+/** Las transmisiones anteriores a la última. Al tocar una, se ve en la pantalla grande de VideoAlTocar. */
+import type { Transmision } from '@/lib/video';
+interface Props { videos: Transmision[] }
+const { videos } = Astro.props;
+---
+{videos.length > 0 && (
+  <ul aria-label="Transmisiones anteriores">
+    {videos.map((v) => (
+      <li>
+        <a href={`https://www.youtube.com/watch?v=${v.id}`} data-video={`https://www.youtube-nocookie.com/embed/${v.id}?rel=0&autoplay=1`} data-titulo={[v.titulo, v.fecha].filter(Boolean).join(', ')}>
+          <img src={v.imagen} alt="" loading="lazy" />
+          <span>{v.titulo}</span>
+          {v.fecha && <small>{v.fecha}</small>}
+        </a>
+      </li>
+    ))}
+  </ul>
+)}
+
+<style>
+  ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem clamp(1rem, 2vw, 1.75rem); }
+  img { width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; object-fit: cover; background: var(--color-azul); }
+  span { display: block; margin-top: 0.7rem; font-weight: 500; line-height: 1.35; text-wrap: pretty; }
+  small { display: block; margin-top: 0.25rem; font-size: 0.95rem; color: var(--color-tenue); }
+  a:hover span { color: var(--color-cielo); }
+  @media (max-width: 760px) { ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>

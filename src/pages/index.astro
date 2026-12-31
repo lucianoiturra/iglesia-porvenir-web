@@ -9,13 +9,14 @@ import Avance from '@/components/Avance.astro';
 import { HORARIOS } from '@/data/horarios';
 import { MAPA } from '@/data/iglesia';
 import { leerActividades } from '@/lib/almacen';
+import OtrasTransmisiones from '@/components/OtrasTransmisiones.astro';
+import { transmisiones } from '@/lib/video';
 
 // Se arma al pedirla: la semana cambia sin volver a publicar la web.
 export const prerender = false;
-const { actividades } = await leerActividades(Astro.response);
+const [{ actividades }, [ultima, ...otras]] = await Promise.all([leerActividades(Astro.response), transmisiones()]);
 const ahora = new Date();
 // Las respuestas para quien viene por primera vez salen de los mismos horarios.
-const ninos = HORARIOS.find((h) => h.titulo.includes('niños'))!;
 const culto = HORARIOS.find((h) => h.dia === 6 && h.enInicio !== false && h.fin)!;
 const fotos = [
   ['Sala infantes', '4 a 6 años', 'sala para niños de 4 a 6 años'],
@@ -48,10 +49,10 @@ const fotos = [
         <a href="/nosotros" class="boton">Conoce la iglesia</a>
       </div>
       <dl>
-        <div><dt class="t3">¿Tengo que avisar?</dt><dd>No. Tampoco hay que inscribirse.</dd></div>
-        <div><dt class="t3">¿Puedo ir con niños?</dt><dd>Sí. Los niños y jóvenes tienen su propia Escuela Sabática a las&nbsp;{ninos.inicio}.</dd></div>
-        <div><dt class="t3">¿A qué hora termina?</dt><dd>El culto de la mañana termina a las&nbsp;{culto.fin}.</dd></div>
-        <div><dt class="t3">¿Cómo llego?</dt><dd>Estamos en Porvenir&nbsp;54, Santiago. <a href={MAPA} target="_blank" rel="noopener noreferrer" class="enlace">Abrir el mapa</a></dd></div>
+        <div><dt class="t3">¿Tengo que inscribirme para asistir?</dt><dd>No necesitas inscribirte, puedes venir cuando quieras.</dd></div>
+        <div><dt class="t3">¿Puedo ir con niños?</dt><dd>Sí. Los niños y jóvenes tienen su propia Escuela Sabática los sábados a las&nbsp;{culto.inicio}.</dd></div>
+        <div><dt class="t3">¿A qué hora termina?</dt><dd>El culto del sábado de la mañana termina a las&nbsp;{culto.fin}.</dd></div>
+        <div><dt class="t3">¿Cómo llego?</dt><dd>La dirección es Porvenir&nbsp;54, Santiago. <a href={MAPA} target="_blank" rel="noopener noreferrer" class="enlace">Abrir el mapa</a></dd></div>
       </dl>
     </div>
   </section>
@@ -87,7 +88,8 @@ const fotos = [
         <p class="bajada">Transmitimos los cultos por YouTube, y quedan guardados para verlos después.</p>
         <a href="/transmisiones" class="boton">Ver transmisiones</a>
       </div>
-      <VideoAlTocar list="UUVohdxDj7SY23bGss_qLS0w" href="https://www.youtube.com/@IASDPorvenirAMCH/streams" titulo="Reproducir lo último del canal de YouTube" />
+      <VideoAlTocar video={ultima} />
+      <div class="otras"><OtrasTransmisiones videos={otras} /></div>
     </div>
   </section>
 
@@ -122,6 +124,9 @@ const fotos = [
 
   .vivo { padding-block: clamp(1.8rem, 3vw, 3rem) clamp(4rem, 7vw, 7rem); }
   .vivo > .ancho { grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); }
+
+  .otras { grid-column: 1 / -1; }
+  .otras:empty { display: none; }
 
   @media (max-width: 1023px) { .primera > .ancho, .obra > .ancho, .vivo > .ancho { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 640px) {
