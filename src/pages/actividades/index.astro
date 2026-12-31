@@ -5,36 +5,106 @@ import CampoCorreo from '@/components/CampoCorreo.astro';
 import FilaActividad from '@/components/FilaActividad.astro';
 import { HORARIOS, NOMBRES_DIA } from '@/data/horarios';
 import { leerActividades } from '@/lib/almacen';
-import { lineas, porMes } from '@/lib/actividades';
+import { cuando, delAnio, delMes, habituales, mesInicial, nombreMes, programa, REPITE, type Actividad } from '@/lib/actividades';
+import { fechaUTC, NOMBRES_MES } from '@/lib/semana';
 
 export const prerender = false;
 const { actividades } = await leerActividades(Astro.response);
-const todas = lineas(actividades, new Date());
-const meses = porMes(todas);
-const areas = [...new Set(todas.map((a) => a.area).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+const ahora = new Date();
+const anios = new Set([mesInicial(actividades, ahora), ...actividades.map((a) => a.fecha)].map((f) => f.slice(0, 4)));
+const valido = (mes: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(mes) && anios.has(mes.slice(0, 4));
+
+const pedido = Astro.url.searchParams.get('mes') ?? '', pedidoAnio = Astro.url.searchParams.get('anio') ?? '';
+const verAnio = anios.has(pedidoAnio);
+const mes = valido(pedido) ? pedido : mesInicial(actividades, ahora);
+const anio = verAnio ? pedidoAnio : mes.slice(0, 4);
+
+const { vienen, pasaron } = delMes(actividades, mes, ahora);
+const siempre = habituales(actividades, ahora);
+const areas = [...new Set(vienen.map((a) => a.area).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+
+const titulo = verAnio ? anio : `${nombreMes(mes)} de ${anio}`;
+const alLado = [-1, 1].map((n) => {
+  if (verAnio) return anios.has(String(+anio + n)) ? { href: `/actividades?anio=${+anio + n}`, nombre: String(+anio + n) } : null;
+  const otro = new Date(Date.UTC(+anio, +mes.slice(5) - 1 + n, 1)).toISOString().slice(0, 7);
+  return valido(otro) ? { href: `/actividades?mes=${otro}`, nombre: `${nombreMes(otro)} de ${otro.slice(0, 4)}` } : null;
+});
+const hasta = (a: Actividad) => (a.fecha_fin ? `, hasta el ${fechaUTC(a.fecha_fin).getUTCDate()}${a.fecha_fin.slice(0, 7) === a.fecha.slice(0, 7) ? '' : ` de ${NOMBRES_MES[fechaUTC(a.fecha_fin).getUTCMonth()]}`}` : '');
+// Del año se vuelve al mes de ahora, o a enero si es otro año.
+const suMes = anio === mes.slice(0, 4) ? mes : `${anio}-01`;
 ---
-<Layout title="Actividades, Iglesia Adventista Porvenir" description="Las próximas actividades de la Iglesia Adventista Porvenir, en Porvenir 54, Santiago. Puedes llegar sin inscribirte.">
+<Layout title={`Actividades de ${titulo.toLowerCase()}, Iglesia Adventista Porvenir`} description="Las actividades de la Iglesia Adventista Porvenir, en Porvenir 54, Santiago, mes a mes. Puedes llegar sin inscribirte.">
   <Encabezado titulo="Actividades">
     <p class="bajada">
-      {todas.length ? 'Todas son abiertas: puedes llegar sin inscribirte.' : 'Por ahora no hay actividades especiales. Cada semana nos reunimos en Porvenir 54, y puedes llegar sin inscribirte.'}
+      {actividades.length ? 'Todas son abiertas: puedes llegar sin inscribirte.' : 'Por ahora no hay actividades especiales. Cada semana nos reunimos en Porvenir 54, y puedes llegar sin inscribirte.'}
     </p>
   </Encabezado>
 
   <div class="ancho lista">
-    {areas.length > 1 && (
-      <div id="filtro" class="filtro" role="group" aria-label="Mostrar por área" hidden>
-        <button type="button" aria-pressed="true" data-area="">Todas</button>
-        {areas.map((a) => <button type="button" aria-pressed="false" data-area={a}>{a}</button>)}
-      </div>
+    <div class="barra">
+      <h2 id="cuando" class="t2">{titulo}</h2>
+      <nav class="pasar" aria-label={verAnio ? 'Cambiar de año' : 'Cambiar de mes'}>
+        {alLado.map((x, i) => x && (
+          <a href={x.href} aria-label={x.nombre}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={i ? 'M9 5l7 7-7 7' : 'M15 5l-7 7 7 7'} /></svg></a>
+        ))}
+      </nav>
+      <nav class="vista" aria-label="Ver por">
+        <a href={`/actividades?mes=${suMes}`} aria-current={verAnio ? undefined : 'page'}>Mes</a>
+        <a href={`/actividades?anio=${anio}`} aria-current={verAnio ? 'page' : undefined}>Año</a>
+      </nav>
+    </div>
+
+    {verAnio ? (
+      <Fragment>
+        <p class="claves"><span><i class="especial"></i>Actividad especial</span><span><i class="siempre"></i>Lo de siempre</span></p>
+        <ol class="anio">
+          {delAnio(actividades, anio).map((m) => (
+            <li>
+              <a href={`/actividades?mes=${m.clave}`} aria-label={`${m.nombre} de ${anio}`}>
+                <h3>{m.nombre}</h3>
+                <span class="dias" aria-hidden="true">
+                  {[...'DLMMJVS'].map((d) => <b>{d}</b>)}
+                  {m.dias.map((marca, i) => <span class={marca || undefined} style={i === 0 ? `grid-column-start: ${m.vacios + 1}` : undefined}>{i + 1}</span>)}
+                </span>
+              </a>
+              {m.nombradas.length > 0 && (
+                <ul>
+                  {m.nombradas.map((a) => <li><b>{fechaUTC(a.fecha).getUTCDate()}</b> <span><a href={`/actividades/${a.id}`} class:list={{ cancelada: a.cancelada }}>{programa(a).join(', ') || a.titulo}</a>{hasta(a)}{a.cancelada && '. Se canceló.'}</span></li>)}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ol>
+        {siempre.length > 0 && (
+          <section class="siempres" aria-labelledby="siempre-title">
+            <h2 id="siempre-title" class="t2">Lo de siempre</h2>
+            <ul class="tabla">
+              {siempre.map((a) => <li><strong class="valor">{a.titulo}</strong><div>{cuando(a).replace(/ \d+ de [a-z]+/, '')}, {REPITE[a.repite!]}</div></li>)}
+            </ul>
+          </section>
+        )}
+      </Fragment>
+    ) : (
+      <Fragment>
+        {areas.length > 1 && (
+          <div id="filtro" class="filtro" role="group" aria-label="Mostrar por área" hidden>
+            <button type="button" aria-pressed="true" data-area="">Todas</button>
+            {areas.map((a) => <button type="button" aria-pressed="false" data-area={a}>{a}</button>)}
+          </div>
+        )}
+        {vienen.length > 0 && <ul id="mes">{vienen.map((a) => <FilaActividad actividad={a} />)}</ul>}
+        {!vienen.length && actividades.length > 0 && <p class="nada">{pasaron.length ? 'Lo de este mes ya pasó.' : 'Todavía no hay actividades anunciadas para este mes.'}</p>}
+        {pasaron.length > 0 && (
+          <details>
+            <summary>Ya pasaron ({pasaron.length})</summary>
+            <ul>{pasaron.map((a) => <FilaActividad actividad={a} />)}</ul>
+          </details>
+        )}
+      </Fragment>
     )}
-    {meses.map((m) => (
-      <section class="mes eje" aria-labelledby={`mes-${m.clave}`}>
-        <h2 id={`mes-${m.clave}`} class="t2">{m.nombre}</h2>
-        <ul>{m.actividades.map((a) => <FilaActividad actividad={a} />)}</ul>
-      </section>
-    ))}
-    {!todas.some((a) => a.serie) && (
-      <section class="mes eje" id="fijos" aria-labelledby="fijos-title">
+
+    {!siempre.length && (
+      <section class="siempres" aria-labelledby="fijos-title">
         <h2 id="fijos-title" class="t2">Cada semana</h2>
         <ul class="tabla">
           {HORARIOS.filter((h) => h.enInicio !== false).map((h) => (
@@ -49,17 +119,50 @@ const areas = [...new Set(todas.map((a) => a.area).filter(Boolean))].sort((a, b)
 
 <style>
   .lista { padding-block: clamp(2.5rem, 4vw, 3.75rem) clamp(4rem, 8vw, 7.5rem); }
-  .filtro { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 3rem; }
+  .barra { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.25rem; margin-bottom: clamp(1.6rem, 2.6vw, 2.4rem); }
+  .pasar { display: flex; gap: 0.5rem; }
+  .pasar a { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 6px; box-shadow: inset 0 0 0 1.5px #8D98C6; transition: background-color 0.2s; }
+  .pasar a:hover { background: var(--color-muro); }
+  .vista { display: flex; margin-left: auto; padding: 4px; border-radius: 8px; background: var(--color-muro); }
+  .vista a { display: grid; place-items: center; min-height: 42px; padding: 0.4rem 1.3rem; border-radius: 5px; font-weight: 500; }
+  .vista a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .vista a[aria-current] { background: var(--color-azul); color: #fff; text-decoration: none; }
+
+  .filtro { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 2rem; }
   .filtro[hidden] { display: none; }
   .filtro button { min-height: 46px; padding: 0.5rem 1.15rem; border-radius: 6px; box-shadow: inset 0 0 0 1.5px #8D98C6; font-weight: 500; transition: background-color 0.2s; }
   .filtro button:hover { background: var(--color-muro); }
   .filtro button[aria-pressed='true'] { background: var(--color-azul); color: #fff; box-shadow: none; }
-  /* El mes acompaña al costado mientras pasan sus actividades. */
-  .mes + .mes { margin-top: 4rem; }
-  .mes[hidden] { display: none; }
-  h2 { position: sticky; top: 6.5rem; padding-top: 1.3rem; }
+  .nada { color: var(--color-suave); }
+  details { margin-top: 2.5rem; }
+  summary { width: fit-content; padding: 0.6rem 0; font-weight: 500; cursor: pointer; }
+  details ul { margin-top: 1rem; }
+
+  .claves { display: flex; flex-wrap: wrap; gap: 0.5rem 1.6rem; margin-bottom: 2rem; color: var(--color-suave); }
+  .claves span { display: flex; align-items: center; gap: 0.55rem; }
+  .claves i { width: 1.1rem; height: 1.1rem; border-radius: 50%; }
+  .especial { background: var(--color-azul); color: #fff; font-weight: 600; }
+  .siempre { background: #C9D8F8; color: var(--color-azul); }
+  .anio { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(2.2rem, 3.4vw, 3.2rem) clamp(1.2rem, 3vw, 3rem); }
+  .anio > li > a { display: block; }
+  h3 { margin-bottom: 0.7rem; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.015em; }
+  .anio > li > a:hover h3 { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; row-gap: 2px; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  .dias > * { display: grid; place-items: center; width: 100%; max-width: 2rem; aspect-ratio: 1; border-radius: 50%; }
+  .dias b { font-weight: 500; color: var(--color-suave); }
+  .anio ul { margin-top: 0.8rem; }
+  .anio ul li { display: grid; grid-template-columns: 1.6rem 1fr; padding: 0.2rem 0; font-size: 0.95rem; line-height: 1.4; overflow-wrap: anywhere; }
+  .anio ul a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .anio ul a.cancelada { text-decoration: line-through; color: var(--color-suave); }
+  .siempres { margin-top: clamp(3rem, 5vw, 4.5rem); }
+  .siempres h2 { margin-bottom: 1.4rem; }
   .tabla small { display: block; font-size: 0.95rem; color: var(--color-suave); }
-  @media (max-width: 900px) { h2 { position: static; padding-top: 0; } }
+  @media (max-width: 1100px) { .anio { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 760px) {
+    .vista { margin-left: 0; }
+    .anio { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dias { font-size: 0.8rem; }
+  }
 </style>
 
 <script>
@@ -71,12 +174,6 @@ const areas = [...new Set(todas.map((a) => a.area).filter(Boolean))].sort((a, b)
     if (!boton) return;
     const area = boton.dataset.area;
     filtro.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === boton)));
-    document.querySelectorAll<HTMLElement>('.mes:not(#fijos)').forEach((mes) => {
-      const filas = [...mes.querySelectorAll<HTMLElement>('[data-area]')];
-      filas.forEach((f) => { f.hidden = !!area && f.dataset.area !== area; });
-      mes.hidden = filas.every((f) => f.hidden);
-    });
-    const fijos = document.getElementById('fijos');
-    if (fijos) fijos.hidden = !!area;
+    document.querySelectorAll<HTMLElement>('#mes [data-area]').forEach((f) => { f.hidden = !!area && f.dataset.area !== area; });
   });
 </script>

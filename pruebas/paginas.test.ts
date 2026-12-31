@@ -30,14 +30,18 @@ const act = (id: number, titulo: string, dias: number, c = {}) => ({
   descripcion: '', enlace: '', afiche: null, cancelada: false, serie: null, repite: null, ...c,
 });
 const ENVIO = [
-  act(1, 'Vigilia <script>alert(1)</script>', 20, { afiche: AFICHE, descripcion: 'Trae </script><img src=x onerror=alert(2)> abrigo', enlace: 'https://ejemplo.cl/x' }),
-  act(2, 'Paseo familiar', 25, { cancelada: true, area: 'Familia' }),
+  act(1, 'Vigilia <script>alert(1)</script>', 10, { afiche: AFICHE, descripcion: 'Trae </script><img src=x onerror=alert(2)> abrigo', enlace: 'https://ejemplo.cl/x' }),
+  act(2, 'Paseo familiar', 11, { cancelada: true, area: 'Familia' }),
   act(3, 'Campamento de ayer', -1),
   act(4, 'Estudio de los martes', 12, { serie: 7, repite: 'semanal' }), act(5, 'Estudio de los martes', 19, { serie: 7, repite: 'semanal' }),
   act(6, 'Reunión de hoy', 0, { hora: null, todo_el_dia: true }),
   act(8, 'Culto Divino', (6 - fechaUTC(enSantiago(new Date()).fecha).getUTCDay()) || 7, { hora: '09:30', serie: 8, repite: 'semanal', especial: 'Bautismo <b>de primicias</b>\nSanta Cena' }),
   act(9, 'Concierto', 30, { hora: '19:00', antes: [`${en(3)} 18:00`] }),
 ];
+/** La página del mes en que cae ese día. */
+const mes = (dias: number) => `/actividades?mes=${en(dias).slice(0, 7)}`;
+const DIA_CULTO = (6 - fechaUTC(enSantiago(new Date()).fecha).getUTCDay()) || 7;
+const ANIO = `/actividades?anio=${en(DIA_CULTO).slice(0, 4)}`;
 
 // La lista de YouTube, inventada: las pruebas no dependen del canal.
 const VIDEOS = ['aaaaaaaaaa1', 'aaaaaaaaaa2', 'aaaaaaaaaa3', 'aaaaaaaaaa4', 'aaaaaaaaaa5', 'aaaaaaaaaa6'];
@@ -60,7 +64,7 @@ before(async () => {
   await leer(vacio, ['/', '/actividades']);
   await enviar('PUT', `/api/afiche/${AFICHE}`, Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(200)]), 'image/jpeg');
   await enviar('POST', '/api/publicar', JSON.stringify({ version: 1, actividades: ENVIO }));
-  await leer(html, [...PAGINAS, ...ENVIO.map((a) => `/actividades/${a.id}`)]);
+  await leer(html, [...PAGINAS, ANIO, ...new Set([-1, 3, 10, 12, 19, 30, DIA_CULTO].map(mes)), ...ENVIO.map((a) => `/actividades/${a.id}`)]);
 }, { timeout: 50_000 });
 after(async () => { servidor.kill(); await rm(almacen, { recursive: true, force: true }); });
 
@@ -223,20 +227,36 @@ test('un día de la semana muestra lo que hay en el calendario', () => {
   assert.match(html['/'].split('Próximas actividades')[0], /href="\/actividades\/6"[^>]*>Reunión de hoy</);
 });
 
-test('el inicio destaca la próxima con afiche y no repite las series', () => {
-  assert.match(html['/'], /Próximas actividades/);
-  assert.match(html['/'], new RegExp(`src="/afiches/${AFICHE}"`));
-  assert.match(html['/'], /href="\/actividades\/2"/);
-  assert.match(html['/'], /Se canceló\./);
+test('el inicio muestra las próximas dos semanas, también lo de siempre', () => {
   const proximas = html['/'].split('Próximas actividades')[1];
-  assert.doesNotMatch(proximas, /Estudio de los martes|Campamento de ayer/);
+  assert.match(proximas, new RegExp(`src="/afiches/${AFICHE}"`));
+  for (const id of [2, 4, 8, 9]) assert.match(proximas, new RegExp(`href="/actividades/${id}"`), String(id));
+  assert.match(proximas, /Se canceló\./);
+  assert.doesNotMatch(proximas, /href="\/actividades\/[35]"/);
 });
 
-test('Actividades reúne lo que viene; cada serie, una vez', () => {
-  const t = html['/actividades'];
-  assert.equal(t.match(/href="\/actividades\/[45]"/g)?.length, 1);
+test('Actividades muestra el mes completo, y se puede pasar de mes', () => {
+  assert.match(html[mes(12)], /href="\/actividades\/4"/);
+  assert.match(html[mes(19)], /href="\/actividades\/5"/);
+  assert.match(html[mes(-1)].split('Ya pasaron')[1], /Campamento de ayer/);
+  assert.match(html['/actividades'] + html[mes(30)], /href="\/actividades\?mes=\d{4}-\d\d"[^>]*aria-label="[A-Z][a-z]+ de \d{4}"/);
+  assert.match(html['/actividades'], /href="\/actividades\?anio=\d{4}"/);
+});
+
+test('el año muestra sus doce meses, y cada uno lleva al suyo', () => {
+  const t = html[ANIO], anio = ANIO.slice(-4);
+  for (let m = 1; m <= 12; m++) assert.match(t, new RegExp(`href="/actividades\\?mes=${anio}-${String(m).padStart(2, '0')}"`), String(m));
+  assert.match(t, /Bautismo &lt;b&gt;de primicias/);
+  assert.match(t, /Lo de siempre/);
   assert.match(t, /todas las semanas/);
-  assert.doesNotMatch(t, /Campamento de ayer/);
+});
+
+test('un mes o un año inventado muestra el de ahora', async () => {
+  for (const q of ['mes=2027-13', 'mes=1999-01', 'mes=<script>', 'mes=9999-01', 'anio=1999', 'anio=x', 'mes=']) {
+    const r = await fetch(`${BASE}/actividades?${q}`);
+    assert.equal(r.status, 200, q);
+    assert.match(await r.text(), new RegExp(html['/actividades'].match(/<h2[^>]*id="cuando"[^>]*>[^<]+</)![0].replace(/.*>(.*)</, '$1')), q);
+  }
 });
 
 test('la página de una actividad', async () => {
@@ -256,7 +276,7 @@ test('la página de una actividad', async () => {
 });
 
 test('lo escrito en una actividad nunca se ejecuta', () => {
-  for (const p of ['/', '/actividades', '/actividades/1']) {
+  for (const p of ['/', '/actividades', mes(10), ANIO, '/actividades/1']) {
     // Dentro de un atributo entre comillas, un < no abre nada.
     assert.doesNotMatch(html[p].replace(/="[^"]*"/g, ''), /<script>alert|<img src=x/, p);
     for (const [, d] of html[p].matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) JSON.parse(d);
@@ -342,7 +362,7 @@ test('se cuentan las visitas, menos donde alguien deja o confirma su correo', as
 
 test('el programa especial del culto se ve en la semana, en la lista y en su página, y se comparte', () => {
   const texto = 'Bautismo &lt;b&gt;de primicias&lt;/b&gt;', sabado = fechaUTC(enSantiago(new Date()).fecha).getUTCDay() === 6;
-  for (const p of [...(sabado ? [] : ['/']), '/actividades', '/actividades/8']) {
+  for (const p of [...(sabado ? [] : ['/']), mes(DIA_CULTO), ANIO, '/actividades/8']) {
     assert.ok(html[p].includes(texto) && html[p].includes('Santa Cena'), p);
     assert.ok(!html[p].replace(/"[^"]*"/g, '').includes('<b>de primicias</b>'), p); // entre comillas, en los datos para compartir, no es HTML
   }
@@ -351,8 +371,8 @@ test('el programa especial del culto se ve en la semana, en la lista y en su pá
 });
 
 test('una reprogramada avisa en el día anterior y en su página, y al compartirla', () => {
-  assert.match(html['/actividades'], /Se reprogramó: ahora es el [a-záé]+ \d+ de [a-z]+, 19:00\./);
-  assert.match(html['/actividades'], /Nueva fecha: antes era el [a-záé]+ \d+ de [a-z]+, 18:00\./);
+  assert.match(html[mes(3)], /Se reprogramó: ahora es el [a-záé]+ \d+ de [a-z]+, 19:00\./);
+  assert.match(html[mes(30)], /Nueva fecha: antes era el [a-záé]+ \d+ de [a-z]+, 18:00\./);
   assert.match(html['/actividades/9'], /Nueva fecha: antes era el /);
   assert.match(html['/actividades/9'], /wa\.me\/\?text=Nueva%20fecha%3A%20Concierto/);
   assert.match(html['/actividades/2'], /Esta actividad se canceló/);

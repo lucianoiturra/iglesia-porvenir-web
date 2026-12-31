@@ -1,5 +1,5 @@
 ---
-import { aviso, programa, REPITE, type Actividad } from '@/lib/actividades';
+import { aviso, programa, type Actividad } from '@/lib/actividades';
 import { NOMBRES_DIA } from '@/data/horarios';
 import { fechaUTC, NOMBRES_MES } from '@/lib/semana';
 
@@ -9,7 +9,7 @@ const f = fechaUTC(a.fecha);
 const fin = a.fecha_fin && fechaUTC(a.fecha_fin);
 const datos = [
   `${NOMBRES_DIA[f.getUTCDay()]}${a.hora ? `, ${a.hora}` : fin ? '' : ', todo el día'}${fin ? `, hasta el ${fin.getUTCDate()} de ${NOMBRES_MES[fin.getUTCMonth()]}` : ''}`,
-  a.lugar, a.repite && !a.cancelada && !programa(a).length && `Se repite ${REPITE[a.repite]}`,
+  !/porvenir 54/i.test(a.lugar) && a.lugar, // la dirección de siempre ya está en toda la web
 ].filter(Boolean).join('. ');
 ---
 <li class="fila" data-area={a.area}>

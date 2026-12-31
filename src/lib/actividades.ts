@@ -70,38 +70,61 @@ export function yaPaso(a: Actividad, ahora: Date) {
 
 const porFecha = (a: Actividad, b: Actividad) => `${a.fecha} ${a.hora ?? ''}`.localeCompare(`${b.fecha} ${b.hora ?? ''}`) || a.id - b.id;
 
-/** Lo que viene y no es lo de siempre: lo de todas las semanas ya está en la semana. */
-export function proximas(todas: Actividad[], ahora: Date, cuantas = 5) {
-  const vienen = [...todas, ...reprogramadas(todas)].filter((a) => suelta(a) && !yaPaso(a, ahora)).sort(porFecha);
-  const destacada = vienen.find((a) => a.afiche && !a.cancelada) ?? null;
-  return { destacada, otras: vienen.filter((a) => a !== destacada).slice(0, cuantas) };
+const masDias = (fecha: string, n: number) => new Date(fechaUTC(fecha).getTime() + n * 86_400_000).toISOString().slice(0, 10);
+
+/** Todo lo que viene, fecha por fecha, con los avisos de lo que se reprogramó. */
+export const agenda = (todas: Actividad[], ahora: Date) => [...todas, ...reprogramadas(todas)].filter((a) => !yaPaso(a, ahora)).sort(porFecha);
+
+/** Lo de las próximas dos semanas. Destaca lo primero que tenga afiche, y antes lo especial que lo de siempre. */
+export function proximas(todas: Actividad[], ahora: Date, dias = 14) {
+  const hasta = masDias(enSantiago(ahora).fecha, dias);
+  const vienen = agenda(todas, ahora).filter((a) => a.fecha <= hasta);
+  const conAfiche = vienen.filter((a) => a.afiche && !a.cancelada);
+  const destacada = conAfiche.find(suelta) ?? conAfiche[0] ?? null;
+  return { destacada, otras: vienen.filter((a) => a !== destacada) };
 }
 
-/** Todo lo que viene. Una serie ocupa una línea, con su próxima fecha que siga en pie. */
-export function lineas(todas: Actividad[], ahora: Date) {
+const tocaMes = (a: Actividad, mes: string) => a.fecha.slice(0, 7) <= mes && mes <= (a.fecha_fin ?? a.fecha).slice(0, 7);
+
+/** Un mes entero ("2027-01"): lo que viene y, aparte, lo que ya pasó. */
+export function delMes(todas: Actividad[], mes: string, ahora: Date) {
+  return {
+    vienen: agenda(todas, ahora).filter((a) => tocaMes(a, mes)),
+    pasaron: todas.filter((a) => yaPaso(a, ahora) && tocaMes(a, mes)).sort(porFecha),
+  };
+}
+
+/** El mes de hoy, o el de lo próximo si a este ya no le queda nada. */
+export function mesInicial(todas: Actividad[], ahora: Date) {
+  const hoy = enSantiago(ahora).fecha.slice(0, 7);
+  const proxima = agenda(todas, ahora)[0]?.fecha.slice(0, 7) ?? hoy;
+  return proxima > hoy ? proxima : hoy;
+}
+
+export function nombreMes(mes: string) {
+  const n = NOMBRES_MES[+mes.slice(5) - 1];
+  return n[0].toUpperCase() + n.slice(1);
+}
+
+/** Los doce meses, con cada día marcado según lo que tenga, y lo que no es de siempre por su nombre. */
+export function delAnio(todas: Actividad[], anio: string) {
+  return NOMBRES_MES.map((_, i) => {
+    const clave = `${anio}-${String(i + 1).padStart(2, '0')}`;
+    const suyas = todas.filter((a) => tocaMes(a, clave)).sort(porFecha);
+    const dias = Array.from({ length: new Date(Date.UTC(+anio, i + 1, 0)).getUTCDate() }, (_, d) => {
+      const fecha = `${clave}-${String(d + 1).padStart(2, '0')}`;
+      const hay = suyas.filter((a) => !a.cancelada && a.fecha <= fecha && fecha <= (a.fecha_fin ?? a.fecha));
+      return hay.some(suelta) ? 'especial' : hay.length ? 'siempre' : '';
+    });
+    return { clave, nombre: nombreMes(clave), vacios: fechaUTC(`${clave}-01`).getUTCDay(), dias, nombradas: suyas.filter((a) => a.fecha.startsWith(clave) && (suelta(a) || a.cancelada)) };
+  });
+}
+
+/** Lo que se repite, una vez cada cosa: su próxima fecha que siga en pie. */
+export function habituales(todas: Actividad[], ahora: Date) {
   const vistas = new Map<number, Actividad>();
-  const sueltas: Actividad[] = [];
-  const enUnaSemana = new Date(fechaUTC(enSantiago(ahora).fecha).getTime() + 7 * 86_400_000).toISOString().slice(0, 10);
-  // Una fecha cancelada de una serie que sigue: se avisa cuando ya está cerca.
-  const avisar = (a: Actividad) => a.cancelada && a.fecha <= enUnaSemana && todas.some((x) => x.serie === a.serie && !x.cancelada && x.fecha > a.fecha);
-  for (const a of [...todas, ...reprogramadas(todas)].filter((x) => !yaPaso(x, ahora)).sort(porFecha)) {
-    if (a.serie === null || suelta(a) || avisar(a)) sueltas.push(a);
-    else if (!vistas.has(a.serie) || (vistas.get(a.serie)!.cancelada && !a.cancelada)) vistas.set(a.serie, a);
-  }
-  return [...sueltas, ...vistas.values()].sort(porFecha);
-}
-
-export function porMes(actividades: Actividad[]) {
-  const meses: { clave: string; nombre: string; actividades: Actividad[] }[] = [];
-  for (const a of actividades) {
-    const clave = a.fecha.slice(0, 7);
-    if (meses.at(-1)?.clave !== clave) {
-      const mes = NOMBRES_MES[+clave.slice(5) - 1];
-      meses.push({ clave, nombre: `${mes[0].toUpperCase()}${mes.slice(1)} de ${clave.slice(0, 4)}`, actividades: [] });
-    }
-    meses.at(-1)!.actividades.push(a);
-  }
-  return meses;
+  for (const a of agenda(todas, ahora)) if (a.serie !== null && !a.cancelada && !vistas.has(a.serie)) vistas.set(a.serie, a);
+  return [...vistas.values()];
 }
 
 export function cuando(a: Actividad) {

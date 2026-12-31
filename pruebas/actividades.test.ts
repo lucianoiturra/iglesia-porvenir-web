@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validarEnvio } from '../src/lib/envio.ts';
-import { aviso, cuando, ics, lineas, porMes, proximas, yaPaso, type Actividad } from '../src/lib/actividades.ts';
+import { aviso, agenda, cuando, delAnio, delMes, habituales, ics, mesInicial, proximas, yaPaso, type Actividad } from '../src/lib/actividades.ts';
 import { semana } from '../src/lib/semana.ts';
 import { HORARIOS } from '../src/data/horarios.ts';
 
@@ -53,8 +53,8 @@ test('una reprogramada se avisa en el día anterior y en el nuevo', () => {
   assert.equal(viejo[1].aviso, 'Se reprogramó: ahora es el sábado 9 de enero, 18:00.');
   const nuevo = semana(new Date('2027-01-05T12:00:00-03:00'), HORARIOS, [a]).dias[6].eventos;
   assert.deepEqual(nuevo.map((e) => [e.hora, !!e.fuera, e.aviso]), [['09:30', false, undefined], ['18:00', false, 'Nueva fecha: antes era el sábado 2 de enero, 18:30.']]);
-  assert.deepEqual(lineas([a], LUNES).map((x) => [x.fecha, aviso(x)]), [['2027-01-02', viejo[1].aviso], ['2027-01-09', nuevo[1].aviso]]);
-  assert.deepEqual(lineas([a], new Date('2027-01-05T12:00:00-03:00')).map((x) => x.fecha), ['2027-01-09']);
+  assert.deepEqual(agenda([a], LUNES).map((x) => [x.fecha, aviso(x)]), [['2027-01-02', viejo[1].aviso], ['2027-01-09', nuevo[1].aviso]]);
+  assert.deepEqual(agenda([a], new Date('2027-01-05T12:00:00-03:00')).map((x) => x.fecha), ['2027-01-09']);
   const p = proximas([{ ...a, afiche: 'a'.repeat(24) + '.jpg' }], LUNES);
   assert.deepEqual([p.destacada?.fecha, p.otras.map((x) => x.fecha)], ['2027-01-09', ['2027-01-02']]);
 });
@@ -62,32 +62,18 @@ test('una reprogramada se avisa en el día anterior y en el nuevo', () => {
 test('si solo cambia la hora, se dice, y no vuelve a aparecer el horario habitual', () => {
   const a = act({ titulo: 'Maranata Adoración', fecha: '2027-01-02', hora: '21:00', antes: ['2027-01-02 18:30'] });
   assert.deepEqual(semana(LUNES, HORARIOS, [a]).dias[6].eventos.map((e) => [e.hora, e.aviso]), [['09:30', undefined], ['21:00', 'Cambió de hora: antes era a las 18:30.']]);
-  assert.equal(lineas([a], LUNES).length, 1);
+  assert.equal(agenda([a], LUNES).length, 1);
   assert.equal(aviso({ ...a, antes: ['2027-01-02'] }), 'Cambió de hora: antes era todo el día.');
   // Se movió dos veces: el primer día avisa una sola vez, y dice la fecha de ahora.
   const b = act({ fecha: '2027-01-15', fecha_fin: '2027-01-16', hora: null, todo_el_dia: true, antes: ['2027-01-02 18:30', '2027-01-02 21:00', '2027-01-09 18:00'] });
   const ahora = 'Se reprogramó: ahora es del viernes 15 al sábado 16 de enero.';
-  assert.deepEqual(lineas([b], LUNES).map((x) => [x.fecha, x.hora, aviso(x)]), [['2027-01-02', '21:00', ahora], ['2027-01-09', '18:00', ahora], ['2027-01-15', null, 'Nueva fecha: antes era el sábado 9 de enero, 18:00.']]);
+  assert.deepEqual(agenda([b], LUNES).map((x) => [x.fecha, x.hora, aviso(x)]), [['2027-01-02', '21:00', ahora], ['2027-01-09', '18:00', ahora], ['2027-01-15', null, 'Nueva fecha: antes era el sábado 9 de enero, 18:00.']]);
 });
 
 test('lo cancelado se avisa, también si antes se había reprogramado', () => {
   const a = act({ titulo: 'Maranata Adoración', fecha: '2027-01-09', hora: '18:00', cancelada: true, antes: ['2027-01-02 18:30'] });
   const e = semana(LUNES, HORARIOS, [a]).dias[6].eventos[1];
   assert.deepEqual([e.hora, e.cancelada, e.fuera, e.aviso], ['18:30', true, true, 'Se canceló.']);
-});
-
-test('una fecha cancelada de una serie sale en la lista desde una semana antes, si la serie sigue', () => {
-  const s = { serie: 9, repite: 'semanal' as const, titulo: 'Maranata', hora: '18:30' };
-  const L = [act({ ...s, fecha: '2027-01-02', cancelada: true }), act({ ...s, fecha: '2027-01-09' }), act({ ...s, fecha: '2027-01-16', cancelada: true })];
-  assert.deepEqual(lineas(L, LUNES).map((x) => [x.fecha, x.cancelada]), [['2027-01-02', true], ['2027-01-09', false]]);
-  assert.deepEqual(lineas(L.map((x) => ({ ...x, cancelada: true })), LUNES).map((x) => x.fecha), ['2027-01-02']);
-});
-
-test('una fecha con programa especial va en su propia línea y entre las próximas', () => {
-  const s = { serie: 9, repite: 'semanal' as const, titulo: 'Culto', hora: '09:30' };
-  const L = [act({ ...s, fecha: '2027-01-02' }), act({ ...s, fecha: '2027-01-09' }), act({ ...s, fecha: '2027-01-16', especial: 'Santa Cena' }), act({ ...s, fecha: '2027-01-23', especial: 'Bautismo', cancelada: true })];
-  assert.deepEqual(lineas(L, LUNES).map((x) => x.fecha), ['2027-01-02', '2027-01-16']);
-  assert.deepEqual(proximas(L, LUNES).otras.map((x) => x.fecha), ['2027-01-16']);
 });
 
 test('la semana junta lo fijo y lo del calendario', () => {
@@ -113,14 +99,16 @@ test('el sábado no pasa a la otra semana mientras quede algo', () => {
   assert.equal(semana(new Date('2027-01-02T21:00:00-03:00'), HORARIOS, a).esHoySabado, false);
 });
 
-test('próximas: sin series ni pasadas, y destaca la primera con afiche que siga en pie', () => {
-  const f = 'b'.repeat(24) + '.jpg';
+test('próximas: todo lo de las próximas dos semanas, y destaca lo especial con afiche', () => {
+  const f = 'b'.repeat(24) + '.jpg', serie = { serie: 4, repite: 'semanal' as const, titulo: 'culto', afiche: f };
   const r = proximas([
-    act({ titulo: 'c', fecha: '2027-02-06' }), act({ titulo: 'serie', serie: 4, repite: 'semanal' }), act({ titulo: 'ayer', fecha: '2026-12-27' }),
+    act({ titulo: 'en quince días', fecha: '2027-01-12' }), act({ titulo: 'en catorce', fecha: '2027-01-11' }), act({ titulo: 'ayer', fecha: '2026-12-27' }),
+    act({ ...serie, fecha: '2027-01-02' }), act({ ...serie, fecha: '2027-01-09' }), act({ ...serie, fecha: '2027-01-16' }),
     act({ titulo: 'a', fecha: '2027-01-03', cancelada: true, afiche: f }), act({ titulo: 'b', fecha: '2027-01-08', afiche: f }),
   ], LUNES);
   assert.equal(r.destacada?.titulo, 'b');
-  assert.deepEqual(r.otras.map((x) => x.titulo), ['a', 'c']);
+  assert.deepEqual(r.otras.map((x) => [x.titulo, x.fecha.slice(8)]), [['culto', '02'], ['a', '03'], ['culto', '09'], ['en catorce', '11']]);
+  assert.equal(proximas([act({ ...serie, fecha: '2027-01-02' })], LUNES).destacada?.titulo, 'culto');
   assert.deepEqual(proximas([], LUNES), { destacada: null, otras: [] });
 });
 
@@ -132,11 +120,37 @@ test('una actividad termina a su hora, también si cruza la medianoche', () => {
   assert.equal(yaPaso(act({ fecha: '2026-12-28', hora: null, todo_el_dia: true }), new Date('2026-12-28T23:59:00-03:00')), false);
 });
 
-test('una serie ocupa una línea, con su próxima fecha en pie', () => {
-  const s = { serie: 9, repite: 'semanal' as const, titulo: 'Oración', hora: '19:30' };
-  const l = lineas([act({ ...s, fecha: '2027-01-13' }), act({ ...s, fecha: '2026-12-30', cancelada: true }), act({ ...s, fecha: '2027-01-06' }), act({ fecha: '2027-01-08' })], LUNES);
-  assert.deepEqual(l.map((x) => [x.titulo, x.fecha, x.cancelada]), [['Oración', '2026-12-30', true], ['Oración', '2027-01-06', false], ['Vigilia', '2027-01-08', false]]);
-  assert.deepEqual(porMes([...l, act({ fecha: '2027-02-01' })]).map((m) => [m.nombre, m.actividades.length]), [['Diciembre de 2026', 1], ['Enero de 2027', 2], ['Febrero de 2027', 1]]);
+const CULTO = { serie: 9, repite: 'semanal' as const, titulo: 'Culto', hora: '09:30' };
+
+test('el mes trae todas sus fechas, y aparte lo que ya pasó', () => {
+  const L = [act({ ...CULTO, fecha: '2027-01-02' }), act({ ...CULTO, fecha: '2027-01-09', cancelada: true }), act({ ...CULTO, fecha: '2027-01-16' }), act({ ...CULTO, fecha: '2027-02-06' }),
+    act({ titulo: 'Campamento', fecha: '2027-01-30', fecha_fin: '2027-02-02' })];
+  const m = delMes(L, '2027-01', new Date('2027-01-05T12:00:00-03:00'));
+  assert.deepEqual([m.vienen.map((x) => x.fecha.slice(5)), m.pasaron.map((x) => x.fecha.slice(5))], [['01-09', '01-16', '01-30'], ['01-02']]);
+  assert.deepEqual(delMes(L, '2027-02', LUNES).vienen.map((x) => x.titulo), ['Campamento', 'Culto']);
+});
+
+test('Actividades abre en el mes que todavía tiene algo', () => {
+  const L = [act({ fecha: '2026-12-20' }), act({ ...CULTO, fecha: '2027-01-02' })];
+  assert.equal(mesInicial(L, LUNES), '2027-01');
+  assert.equal(mesInicial([...L, act({ fecha: '2026-12-30' })], LUNES), '2026-12');
+  assert.equal(mesInicial([], LUNES), '2026-12');
+});
+
+test('el año marca los días, y nombra lo que no es de siempre', () => {
+  const L = [act({ ...CULTO, fecha: '2027-01-02', especial: 'Bautismo' }), act({ ...CULTO, fecha: '2027-01-09' }), act({ ...CULTO, fecha: '2027-01-16', cancelada: true }),
+    act({ titulo: 'Campamento', fecha: '2027-01-30', fecha_fin: '2027-02-01' }), act({ fecha: '2026-12-30' })];
+  const [enero, febrero, ...resto] = delAnio(L, '2027');
+  assert.equal(resto.length, 10);
+  assert.deepEqual([enero.clave, enero.nombre, enero.vacios, enero.dias.length, febrero.vacios, febrero.dias.length], ['2027-01', 'Enero', 5, 31, 1, 28]); // la semana parte el domingo
+  const marcas = (m: typeof enero) => m.dias.flatMap((x, i) => (x ? [`${i + 1} ${x}`] : []));
+  assert.deepEqual([marcas(enero), marcas(febrero)], [['2 especial', '9 siempre', '30 especial', '31 especial'], ['1 especial']]);
+  assert.deepEqual([enero.nombradas.map((x) => x.fecha), febrero.nombradas], [['2027-01-02', '2027-01-16', '2027-01-30'], []]);
+});
+
+test('lo de siempre sale una vez, con su próxima fecha en pie', () => {
+  const L = [act({ ...CULTO, fecha: '2027-01-02', cancelada: true }), act({ ...CULTO, fecha: '2027-01-16' }), act({ ...CULTO, fecha: '2027-01-09' }), act({}), act({ ...CULTO, serie: 3, fecha: '2026-12-01' })];
+  assert.deepEqual(habituales(L, LUNES).map((x) => x.fecha), ['2027-01-09']);
 });
 
 test('cuándo, en palabras', () => {
