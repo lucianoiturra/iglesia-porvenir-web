@@ -347,6 +347,16 @@ test('un correo se guarda cifrado; la app lo recoge y lo borra', async () => {
   assert.match(await (await fetch(BASE + '/')).text(), /Paseo familiar/);
 });
 
+test('la app pregunta si hay correos: responde que no, los entrega cuando hay, y deja de haber al borrarlos', async () => {
+  const hay = async () => (await enviar('POST', '/api/correos/recoger', '{"si_hay": true}')).json();
+  assert.deepEqual(await hay(), { correos: [], miro: false });
+  await fetch(BASE + '/recibir', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', origin: BASE }, body: 'correo=hay%40ejemplo.cl' });
+  const { correos } = await hay();
+  assert.equal(correos.length, 1);
+  await enviar('POST', '/api/correos/borrar', JSON.stringify({ nombres: [correos[0].nombre] }));
+  assert.deepEqual(await hay(), { correos: [], miro: false });
+});
+
 test('un correo mal escrito se puede corregir, y la trampa no guarda nada', async () => {
   const r = await dejar({ correo: 'ana@"><script>alert(1)</script>', sitio: '' }), t = await r.text();
   assert.equal(r.status, 400);

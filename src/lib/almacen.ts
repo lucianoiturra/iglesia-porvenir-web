@@ -60,10 +60,23 @@ export const traerAfiche = (nombre: string) => traer(`afiches/${nombre}`);
 
 // Correos ya cifrados, uno por archivo, hasta que la app los recoge.
 export const NOMBRE_CORREO = /^[0-9a-f]{32}$/;
+// El último que llegó. Preguntar por esta marca no gasta el límite gratuito del almacén; mirar el almacén, sí.
+const marcaCorreos = () => `correos-hay-${raiz()}`;
+
 export async function guardarCorreo(dato: string) {
   const nombre = randomBytes(16).toString('hex');
   await guardar(`correos/${nombre}`, dato, 'text/plain');
+  try {
+    await getCache().set(marcaCorreos(), nombre, { ttl: 86_400 });
+  } catch (e) {
+    console.error('No se pudo marcar que hay correos:', (e as Error).name); // la app igual los busca cada dos horas
+  }
   return nombre;
+}
+
+/** Los que haya, o null si no ha llegado nada nuevo: en ese caso no mira el almacén. */
+export async function recogerSiHay(maximo: number) {
+  return (await getCache().get(marcaCorreos()).catch(() => null)) ? recogerCorreos(maximo) : null;
 }
 
 export async function recogerCorreos(maximo: number) {
@@ -86,6 +99,12 @@ export async function borrarCorreos(nombres: string[]) {
   const rutas = nombres.map((n) => `${raiz()}/correos/${n}`), local = carpeta();
   if (local) await Promise.all(rutas.map((r) => rm(path.join(local, r), { force: true })));
   else if (rutas.length) await del(rutas);
+  try {
+    // Si entretanto llegó otro, la marca es de ese y se deja.
+    if (nombres.includes((await getCache().get(marcaCorreos())) as string)) await getCache().delete(marcaCorreos());
+  } catch (e) {
+    console.error('No se pudo quitar la marca de correos:', (e as Error).name);
+  }
 }
 
 let ultima: Actividad[] | null = null;
