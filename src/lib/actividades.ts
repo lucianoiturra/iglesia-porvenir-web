@@ -16,6 +16,40 @@ export interface Actividad {
   cancelada: boolean;
   serie: number | null;
   repite: 'semanal' | 'quincenal' | 'mensual' | null;
+  /** Lo que esa fecha trae de distinto, un renglón por cosa. Solo viene si hay algo. */
+  especial?: string;
+  /** Cuándo se había anunciado antes de reprogramarla: "2027-01-02 18:30", o solo la fecha si era todo el día. */
+  antes?: string[];
+  /** No llega de la app: marca el día anterior de una reprogramada, y dice cuándo es ahora. */
+  ahora?: string;
+}
+
+export const programa = (a: Actividad) => (a.cancelada ? [] : (a.especial ?? '').split('\n').filter(Boolean));
+/** Lo que se anuncia por sí solo: lo que no se repite y las fechas con un programa especial. */
+const suelta = (a: Actividad) => a.serie === null || programa(a).length > 0;
+
+const minuscula = (s: string) => s[0].toLowerCase() + s.slice(1);
+
+/** Los días en que ya no será, para que quien llegue por la fecha anterior se entere. Uno por día. */
+export function reprogramadas(todas: Actividad[]) {
+  return todas.flatMap((a) => {
+    const dias = new Map((a.antes ?? []).map((m) => [m.slice(0, 10), m.slice(11) || null] as const));
+    dias.delete(a.fecha);
+    return [...dias].map(([fecha, hora]): Actividad => ({
+      ...a, fecha, hora, fecha_fin: null, hora_fin: null, todo_el_dia: !hora, afiche: null, serie: null, repite: null, especial: undefined, antes: undefined, ahora: cuando(a),
+    }));
+  });
+}
+
+/** Lo que hay que saber antes de ir: se canceló, se movió o cambió de hora. */
+export function aviso(a: Actividad) {
+  if (a.cancelada) return 'Se canceló.';
+  if (a.ahora) return `Se reprogramó: ahora es ${a.ahora.startsWith('Del') ? '' : 'el '}${minuscula(a.ahora)}.`;
+  const era = a.antes?.at(-1);
+  if (!era) return undefined;
+  const hora = era.slice(11);
+  if (era.startsWith(a.fecha)) return `Cambió de hora: antes era ${hora ? `a las ${hora}` : 'todo el día'}.`;
+  return `Nueva fecha: antes era el ${minuscula(enPalabras(era.slice(0, 10)))}${hora && `, ${hora}`}.`;
 }
 
 export const REPITE = { semanal: 'todas las semanas', quincenal: 'cada dos semanas', mensual: 'una vez al mes' };
@@ -36,9 +70,9 @@ export function yaPaso(a: Actividad, ahora: Date) {
 
 const porFecha = (a: Actividad, b: Actividad) => `${a.fecha} ${a.hora ?? ''}`.localeCompare(`${b.fecha} ${b.hora ?? ''}`) || a.id - b.id;
 
-/** Lo que viene y no se repite: lo de todas las semanas ya está en la semana. */
+/** Lo que viene y no es lo de siempre: lo de todas las semanas ya está en la semana. */
 export function proximas(todas: Actividad[], ahora: Date, cuantas = 5) {
-  const vienen = todas.filter((a) => a.serie === null && !yaPaso(a, ahora)).sort(porFecha);
+  const vienen = [...todas, ...reprogramadas(todas)].filter((a) => suelta(a) && !yaPaso(a, ahora)).sort(porFecha);
   const destacada = vienen.find((a) => a.afiche && !a.cancelada) ?? null;
   return { destacada, otras: vienen.filter((a) => a !== destacada).slice(0, cuantas) };
 }
@@ -47,8 +81,11 @@ export function proximas(todas: Actividad[], ahora: Date, cuantas = 5) {
 export function lineas(todas: Actividad[], ahora: Date) {
   const vistas = new Map<number, Actividad>();
   const sueltas: Actividad[] = [];
-  for (const a of todas.filter((x) => !yaPaso(x, ahora)).sort(porFecha)) {
-    if (a.serie === null) sueltas.push(a);
+  const enUnaSemana = new Date(fechaUTC(enSantiago(ahora).fecha).getTime() + 7 * 86_400_000).toISOString().slice(0, 10);
+  // Una fecha cancelada de una serie que sigue: se avisa cuando ya está cerca.
+  const avisar = (a: Actividad) => a.cancelada && a.fecha <= enUnaSemana && todas.some((x) => x.serie === a.serie && !x.cancelada && x.fecha > a.fecha);
+  for (const a of [...todas, ...reprogramadas(todas)].filter((x) => !yaPaso(x, ahora)).sort(porFecha)) {
+    if (a.serie === null || suelta(a) || avisar(a)) sueltas.push(a);
     else if (!vistas.has(a.serie) || (vistas.get(a.serie)!.cancelada && !a.cancelada)) vistas.set(a.serie, a);
   }
   return [...sueltas, ...vistas.values()].sort(porFecha);
@@ -102,6 +139,7 @@ function doblar(linea: string) {
 }
 
 export function ics(a: Actividad, url: string, ahora: Date) {
+  const detalle = [programa(a).length && `Programa especial: ${programa(a).join(', ')}`, a.descripcion].filter(Boolean).join('\n');
   const siguiente = (f: string) => new Date(fechaUTC(f).getTime() + 86_400_000).toISOString().slice(0, 10).replaceAll('-', '');
   const inicio = a.todo_el_dia ? null : instante(a.fecha, a.hora!);
   const fin = !inicio ? null : a.hora_fin ? instante(a.fecha_fin ?? a.fecha, a.hora_fin)
@@ -110,6 +148,6 @@ export function ics(a: Actividad, url: string, ahora: Date) {
     `UID:actividad-${a.id}@iglesia-porvenir`, `DTSTAMP:${sello(ahora)}`,
     ...(inicio && fin ? [`DTSTART:${sello(inicio)}`, `DTEND:${sello(fin)}`]
       : [`DTSTART;VALUE=DATE:${a.fecha.replaceAll('-', '')}`, `DTEND;VALUE=DATE:${siguiente(a.fecha_fin ?? a.fecha)}`]),
-    `SUMMARY:${texto(a.titulo)}`, ...(a.lugar ? [`LOCATION:${texto(a.lugar)}`] : []), ...(a.descripcion ? [`DESCRIPTION:${texto(a.descripcion)}`] : []),
+    `SUMMARY:${texto(a.titulo)}`, ...(a.lugar ? [`LOCATION:${texto(a.lugar)}`] : []), ...(detalle ? [`DESCRIPTION:${texto(detalle)}`] : []),
     `URL:${url}`, `STATUS:${a.cancelada ? 'CANCELLED' : 'CONFIRMED'}`, 'END:VEVENT', 'END:VCALENDAR', ''].map(doblar).join('\r\n');
 }

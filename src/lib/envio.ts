@@ -18,11 +18,17 @@ const esHora = (x: unknown) => typeof x === 'string' && HORA.test(x);
 const siNo = (x: unknown) => typeof x === 'boolean';
 
 export const NOMBRE_AFICHE = /^[0-9a-f]{24}\.jpg$/;
-const CAMPOS: Record<keyof Actividad, (x: unknown) => boolean> = {
+const CAMPOS: Record<keyof Omit<Actividad, 'especial' | 'antes' | 'ahora'>, (x: unknown) => boolean> = {
   id: esId, titulo: esTexto(300, 1), fecha: esFecha, hora: o(esHora), fecha_fin: o(esFecha), hora_fin: o(esHora), todo_el_dia: siNo,
   lugar: esTexto(500), area: esTexto(200), descripcion: esTexto(5000), enlace: esEnlace,
   afiche: o((x) => typeof x === 'string' && NOMBRE_AFICHE.test(x)), cancelada: siNo, serie: o(esId),
   repite: o((x) => ['semanal', 'quincenal', 'mensual'].includes(x as string)),
+};
+
+/** Opcionales: la app solo los manda si hay algo. */
+const OPCIONALES: Record<string, (x: unknown) => boolean> = {
+  especial: esTexto(1000, 1),
+  antes: (x) => Array.isArray(x) && x.length > 0 && x.length <= 5 && x.every((m) => typeof m === 'string' && esFecha(m.slice(0, 10)) && (m.length === 10 || (m[10] === ' ' && esHora(m.slice(11))))),
 };
 
 const justo = (x: unknown, claves: string[]): x is Record<string, unknown> =>
@@ -32,8 +38,10 @@ export function validarEnvio(d: unknown): Envio {
   if (!justo(d, ['version', 'actividades']) || d.version !== 1 || !Array.isArray(d.actividades) || d.actividades.length > 3000) throw new Error('El envío no tiene la forma esperada.');
   const ids = new Set<number>();
   for (const a of d.actividades) {
-    if (!justo(a, Object.keys(CAMPOS))) throw new Error('Una actividad trae campos de más o de menos.');
+    const trae = Object.keys(OPCIONALES).filter((k) => typeof a === 'object' && a !== null && k in a);
+    if (!justo(a, [...Object.keys(CAMPOS), ...trae])) throw new Error('Una actividad trae campos de más o de menos.');
     for (const [k, vale] of Object.entries(CAMPOS)) if (!vale(a[k])) throw new Error(`Una actividad tiene mal el campo ${k}.`);
+    for (const k of trae) if (!OPCIONALES[k](a[k])) throw new Error(`Una actividad tiene mal el campo ${k}.`);
     const x = a as unknown as Actividad;
     if (!x.todo_el_dia && !x.hora) throw new Error('Una actividad no tiene hora.');
     if (x.fecha_fin && x.fecha_fin <= x.fecha) throw new Error('Una actividad termina antes de empezar.');

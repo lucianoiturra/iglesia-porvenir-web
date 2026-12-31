@@ -1,5 +1,5 @@
 ---
-import { REPITE, type Actividad } from '@/lib/actividades';
+import { aviso, programa, REPITE, type Actividad } from '@/lib/actividades';
 import { NOMBRES_DIA } from '@/data/horarios';
 import { fechaUTC, NOMBRES_MES } from '@/lib/semana';
 
@@ -9,14 +9,15 @@ const f = fechaUTC(a.fecha);
 const fin = a.fecha_fin && fechaUTC(a.fecha_fin);
 const datos = [
   `${NOMBRES_DIA[f.getUTCDay()]}${a.hora ? `, ${a.hora}` : fin ? '' : ', todo el día'}${fin ? `, hasta el ${fin.getUTCDate()} de ${NOMBRES_MES[fin.getUTCMonth()]}` : ''}`,
-  a.lugar, a.repite && `Se repite ${REPITE[a.repite]}`,
+  a.lugar, a.repite && !a.cancelada && !programa(a).length && `Se repite ${REPITE[a.repite]}`,
 ].filter(Boolean).join('. ');
 ---
 <li class="fila" data-area={a.area}>
   <time datetime={a.fecha}><b>{f.getUTCDate()}</b>{NOMBRES_MES[f.getUTCMonth()]}</time>
   <div>
-    <Titulo><a href={`/actividades/${a.id}`} class:list={{ cancelada: a.cancelada }}>{a.titulo}</a></Titulo>
-    <p>{a.cancelada && <strong>Cancelada. </strong>}{datos}</p>
+    <Titulo><a href={`/actividades/${a.id}`} class:list={{ cancelada: a.cancelada || a.ahora }}>{a.titulo}</a></Titulo>
+    {programa(a).length > 0 && <p class="especial">{programa(a).join(', ')}</p>}
+    <p>{aviso(a) && <strong>{aviso(a)} </strong>}{datos}</p>
   </div>
 </li>
 
@@ -32,6 +33,7 @@ const datos = [
   .fila:hover a { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
   .fila a.cancelada { text-decoration: line-through; color: var(--color-suave); }
   p { margin-top: 0.3rem; color: var(--color-suave); overflow-wrap: anywhere; }
+  p.especial { color: var(--color-azul); font-weight: 600; }
   p strong { color: var(--color-aviso); font-weight: 600; }
   @media (max-width: 640px) { .fila { grid-template-columns: 5.6rem 1fr; gap: 1rem; } }
 </style>

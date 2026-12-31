@@ -35,6 +35,8 @@ const ENVIO = [
   act(3, 'Campamento de ayer', -1),
   act(4, 'Estudio de los martes', 12, { serie: 7, repite: 'semanal' }), act(5, 'Estudio de los martes', 19, { serie: 7, repite: 'semanal' }),
   act(6, 'Reunión de hoy', 0, { hora: null, todo_el_dia: true }),
+  act(8, 'Culto Divino', (6 - fechaUTC(enSantiago(new Date()).fecha).getUTCDay()) || 7, { hora: '09:30', serie: 8, repite: 'semanal', especial: 'Bautismo <b>de primicias</b>\nSanta Cena' }),
+  act(9, 'Concierto', 30, { hora: '19:00', antes: [`${en(3)} 18:00`] }),
 ];
 
 // La lista de YouTube, inventada: las pruebas no dependen del canal.
@@ -225,7 +227,7 @@ test('el inicio destaca la próxima con afiche y no repite las series', () => {
   assert.match(html['/'], /Próximas actividades/);
   assert.match(html['/'], new RegExp(`src="/afiches/${AFICHE}"`));
   assert.match(html['/'], /href="\/actividades\/2"/);
-  assert.match(html['/'], /Cancelada/);
+  assert.match(html['/'], /Se canceló\./);
   const proximas = html['/'].split('Próximas actividades')[1];
   assert.doesNotMatch(proximas, /Estudio de los martes|Campamento de ayer/);
 });
@@ -336,4 +338,22 @@ test('se cuentan las visitas, menos donde alguien deja o confirma su correo', as
   assert.doesNotMatch(html['/recibir'], cuenta);
   assert.doesNotMatch(await (await dejar({ correo: 'robot@ejemplo.cl', sitio: 'http://spam' })).text(), cuenta);
   assert.doesNotMatch(await (await fetch(BASE + '/no-existe')).text(), cuenta);
+});
+
+test('el programa especial del culto se ve en la semana, en la lista y en su página, y se comparte', () => {
+  const texto = 'Bautismo &lt;b&gt;de primicias&lt;/b&gt;', sabado = fechaUTC(enSantiago(new Date()).fecha).getUTCDay() === 6;
+  for (const p of [...(sabado ? [] : ['/']), '/actividades', '/actividades/8']) {
+    assert.ok(html[p].includes(texto) && html[p].includes('Santa Cena'), p);
+    assert.ok(!html[p].replace(/"[^"]*"/g, '').includes('<b>de primicias</b>'), p); // entre comillas, en los datos para compartir, no es HTML
+  }
+  if (!sabado) assert.match(html['/'], /Este sábado:/);
+  assert.match(html['/actividades/8'], /wa\.me\/\?text=[^"]*Santa%20Cena/);
+});
+
+test('una reprogramada avisa en el día anterior y en su página, y al compartirla', () => {
+  assert.match(html['/actividades'], /Se reprogramó: ahora es el [a-záé]+ \d+ de [a-z]+, 19:00\./);
+  assert.match(html['/actividades'], /Nueva fecha: antes era el [a-záé]+ \d+ de [a-z]+, 18:00\./);
+  assert.match(html['/actividades/9'], /Nueva fecha: antes era el /);
+  assert.match(html['/actividades/9'], /wa\.me\/\?text=Nueva%20fecha%3A%20Concierto/);
+  assert.match(html['/actividades/2'], /Esta actividad se canceló/);
 });
